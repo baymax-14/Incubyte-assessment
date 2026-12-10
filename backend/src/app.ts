@@ -4,6 +4,9 @@ import type { DB } from './db.js';
 import { errorHandler } from './http/errors.js';
 import { AuthService } from './auth/auth.service.js';
 import { authRoutes } from './auth/auth.routes.js';
+import { requireAuth } from './http/auth.middleware.js';
+import { EventsService } from './events/events.service.js';
+import { eventRoutes } from './events/events.routes.js';
 
 export interface AppDeps {
   db: DB;
@@ -13,12 +16,16 @@ export interface AppDeps {
   corsOrigin?: string;
 }
 
-export function createApp({ db, jwtSecret, corsOrigin }: AppDeps) {
+export function createApp({ db, jwtSecret, now, corsOrigin }: AppDeps) {
   const app = express();
   app.use(cors(corsOrigin ? { origin: corsOrigin } : undefined));
   app.use(express.json());
 
   app.use('/api/auth', authRoutes(new AuthService(db, jwtSecret)));
+
+  // Everything below requires a valid token.
+  app.use('/api', requireAuth(jwtSecret));
+  app.use('/api/events', eventRoutes(new EventsService(db, now)));
 
   app.use(errorHandler);
   return app;

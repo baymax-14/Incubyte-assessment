@@ -1,0 +1,128 @@
+import { z } from 'zod';
+import type { DB } from '../db.js';
+import { AppError, validate } from '../http/errors.js';
+
+export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
+
+export interface Event {
+  id: number;
+  code: string;
+  name: string;
+  venue: string;
+  category: (typeof CATEGORIES)[number];
+  startsAt: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+/** Money is stored in integer cents; the API speaks in decimal units with at most 2 decimals. */
+const price = z
+  .number()
+  .nonnegative()
+  .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, 'must have at most 2 decimal places');
+const isoDate = z.iso.datetime({ offset: true }).transform((s) => new Date(s).toISOString());
+
+const eventFields = {
+  code: z.string().trim().min(1, 'is required').max(30).toUpperCase(),
+  name: z.string().trim().min(1, 'is required').max(200),
+  venue: z.string().trim().min(1, 'is required').max(200),
+  category: z.enum(CATEGORIES),
+  startsAt: isoDate,
+  ticketPrice: price,
+};
+const createSchema = z.object({ ...eventFields, seatsAvailable: z.number().int().nonnegative() });
+// Seats only change through add-seats, bookings and cancellations, so PUT rejects them (strict).
+const updateSchema = z.object(eventFields).partial().strict();
+
+const searchSchema = z.object({
+  name: z.string().trim().optional(),
+  venue: z.string().trim().optional(),
+  category: z.enum(CATEGORIES).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  minPrice: z.coerce.number().nonnegative().optional(),
+  maxPrice: z.coerce.number().nonnegative().optional(),
+});
+
+const SELECT = `SELECT id, code, name, venue, category, starts_at AS startsAt,
+  price_cents / 100.0 AS ticketPrice, seats_available AS seatsAvailable FROM events`;
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+export class EventsService {
+  constructor(
+    private readonly db: DB,
+    private readonly now: () => Date,
+  ) {}
+
+  listUpcoming(): Event[] {
+    return this.search({});
+  }
+
+  search(query: unknown): Event[] {
+    const q = validate(searchSchema, query);
+    const where = ['starts_at > ?'];
+    const params: unknown[] = [this.now().toISOString()];
+    const add = (clause: string, value: unknown) => {
+      where.push(clause);
+      params.push(value);
+    };
+    if (q.name) add("name LIKE ? ESCAPE '\\'", `%${escapeLike(q.name)}%`);
+    if (q.venue) add("venue LIKE ? ESCAPE '\\'", `%${escapeLike(q.venue)}%`);
+    if (q.category) add('category = ?', q.category);
+    if (q.from) add('starts_at >= ?', q.from);
+    if (q.to) add('starts_at <= ?', q.to);
+    if (q.minPrice !== undefined) add('price_cents >= ?', Math.round(q.minPrice * 100));
+    if (q.maxPrice !== undefined) add('price_cents <= ?', Math.round(q.maxPrice * 100));
+    return this.db.prepare(`${SELECT} WHERE ${where.join(' AND ')} ORDER BY starts_at, id`).all(...params) as Event[];
+  }
+
+  get(id: number): Event {
+    const event = this.db.prepare(`${SELECT} WHERE id = ?`).get(id) as Event | undefined;
+    if (!event) throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+    return event;
+  }
+
+  create(input: unknown): Event {
+    const e = validate(createSchema, input);
+    this.assertFuture(e.startsAt);
+    this.assertCodeFree(e.code);
+    const { lastInsertRowid } = this.db
+      .prepare(
+        `INSERT INTO events (code, name, venue, category, starts_at, price_cents, seats_available)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(e.code, e.name, e.venue, e.category, e.startsAt, Math.round(e.ticketPrice * 100), e.seatsAvailable);
+    return this.get(Number(lastInsertRowid));
+  }
+
+  update(id: number, input: unknown): Event {
+    const changes = validate(updateSchema, input);
+    const current = this.get(id);
+    if (changes.startsAt) this.assertFuture(changes.startsAt);
+    if (changes.code) this.assertCodeFree(changes.code, id);
+    const next = { ...current, ...changes };
+    this.db
+      .prepare(
+        `UPDATE events SET code = ?, name = ?, venue = ?, category = ?, starts_at = ?, price_cents = ? WHERE id = ?`,
+      )
+      .run(next.code, next.name, next.venue, next.category, next.startsAt, Math.round(next.ticketPrice * 100), id);
+    return this.get(id);
+  }
+
+  delete(id: number): void {
+    this.get(id);
+    this.db.prepare('DELETE FROM events WHERE id = ?').run(id);
+  }
+
+  private assertFuture(startsAt: string) {
+    if (startsAt <= this.now().toISOString()) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'startsAt: must be in the future');
+    }
+  }
+
+  private assertCodeFree(code: string, exceptId?: number) {
+    const clash = this.db.prepare('SELECT id FROM events WHERE code = ? AND id IS NOT ?').get(code, exceptId ?? null);
+    if (clash) throw new AppError(409, 'EVENT_CODE_TAKEN', `Event code ${code} is already in use`);
+  }
+}

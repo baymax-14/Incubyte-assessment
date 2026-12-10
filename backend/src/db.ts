@@ -11,6 +11,17 @@ CREATE TABLE IF NOT EXISTS users (
   role          TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS events (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  code            TEXT NOT NULL UNIQUE,
+  name            TEXT NOT NULL,
+  venue           TEXT NOT NULL,
+  category        TEXT NOT NULL CHECK (category IN ('concert', 'conference', 'sports', 'theatre')),
+  starts_at       TEXT NOT NULL, -- ISO-8601 UTC, so string order is time order
+  price_cents     INTEGER NOT NULL CHECK (price_cents >= 0),
+  seats_available INTEGER NOT NULL CHECK (seats_available >= 0)
+);
 `;
 
 /** Opens (or creates) the SQLite database and makes sure the schema exists. */
