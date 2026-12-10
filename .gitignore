@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+*.db
+*.db-*
+data/
+# assessment brief is not part of the submission
+*.pdf
