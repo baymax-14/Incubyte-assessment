@@ -80,7 +80,7 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** and **45 frontend tests**, all passing.
+`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** (99% statement coverage) and **51 frontend tests**, all passing.
 
 ## API
 
@@ -148,7 +148,7 @@ Design choices:
 - **Requirements:** Claude read the assessment PDF and wrote [PRD.md](PRD.md). The PRD turns the brief into numbered business rules, an endpoint table, a test checklist and a list of open questions with assumptions, such as how admins are created and whether events with bookings can be deleted.
 - **TDD on the backend:** for each feature (auth, events, bookings), Claude wrote the failing API tests first and committed them, then wrote the code to make them pass and committed that, then refactored (for example, extracting `toCents` and `parseId`). The `test:` / `feat:` / `refactor:` commits show this.
 - **Frontend:** Claude built the React pages and the visual design. It then tested the app in a browser: registering, booking, cancelling, logging in as admin, the duplicate-code error and the mobile layout. Two real bugs came out of that. A React StrictMode effect logged users out on reload, and the modal closed itself straight away. Both were fixed, and the logout bug got a regression test.
-- **Review:** Claude reviewed the whole repo, found three edge cases (editing an event that has started, no upper limit on prices and seats, a 500 error for oversized request bodies) and fixed them test-first. It also added frontend tests for the booking dialog, My Bookings and the route guards.
+- **Review:** Claude reviewed the whole repo, found three edge cases (editing an event that has started, no upper limit on prices and seats, a 500 error for oversized request bodies) and fixed them test-first. It also added frontend tests for the booking dialog, My Bookings and the route guards. After the redesign, a second review of the frontend found eight more issues, the worst a filter that re-sent the search request in an endless loop; each was fixed with a test.
 - **Redesign:** from my Stitch mockups and reference images, Claude rebuilt the UI in a concert-poster style (Anton headlines, dark photo hero, date blocks), and added the event page, booking ticket with calendar export, booking tabs, admin stats and event photos. The new backend parts (photo URL, sorting, stats) were written test-first like the rest. I chose to skip a seat map, since the brief defines booking by ticket count at one price.
 - **Docs:** this README and the test report.
 
