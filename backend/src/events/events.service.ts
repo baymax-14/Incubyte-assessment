@@ -16,10 +16,16 @@ export interface Event {
   seatsAvailable: number;
 }
 
+// Upper bounds keep values far from integer overflow in cents and seat sums.
+const MAX_PRICE = 100_000;
+const MAX_SEATS = 1_000_000;
+const seatCount = z.number().int('must be a whole number').max(MAX_SEATS, `must be at most ${MAX_SEATS}`);
+
 /** Money is stored in integer cents; the API speaks in decimal units with at most 2 decimals. */
 const price = z
   .number()
   .nonnegative()
+  .max(MAX_PRICE, `must be at most ${MAX_PRICE}`)
   .refine((n) => Math.abs(toCents(n) - n * 100) < 1e-6, 'must have at most 2 decimal places');
 const isoDate = z.iso.datetime({ offset: true }).transform((s) => new Date(s).toISOString());
 
@@ -31,11 +37,11 @@ const eventFields = {
   startsAt: isoDate,
   ticketPrice: price,
 };
-const createSchema = z.object({ ...eventFields, seatsAvailable: z.number().int().nonnegative() });
+const createSchema = z.object({ ...eventFields, seatsAvailable: seatCount.min(0) });
 // Seats only change through add-seats, bookings and cancellations, so PUT rejects them (strict).
 const updateSchema = z.object(eventFields).partial().strict();
 
-const addSeatsSchema = z.object({ seats: z.number().int('must be a whole number').min(1, 'must be at least 1') });
+const addSeatsSchema = z.object({ seats: seatCount.min(1, 'must be at least 1') });
 
 const searchSchema = z.object({
   name: z.string().trim().optional(),
@@ -102,7 +108,8 @@ export class EventsService {
   update(id: number, input: unknown): Event {
     const changes = validate(updateSchema, input);
     const current = this.get(id);
-    if (changes.startsAt) this.assertFuture(changes.startsAt);
+    // Only a new date has to be in the future; resending the current one is fine even after the event started.
+    if (changes.startsAt && changes.startsAt !== current.startsAt) this.assertFuture(changes.startsAt);
     if (changes.code) this.assertCodeFree(changes.code, id);
     const next = { ...current, ...changes };
     this.db
