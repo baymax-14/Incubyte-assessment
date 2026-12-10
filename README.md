@@ -163,4 +163,8 @@ Every AI-assisted commit has a `Co-Authored-By` trailer. The full chat history i
 
 ### Reflection
 
-> _TODO (write this in your own words): how AI changed your workflow, what you checked or changed yourself, where it helped most and where you had to step in._
+The biggest change was speed. With Claude Code doing the typing, the backend, the frontend and both test suites came together far faster than I could have built them by hand, and the test-first commits kept a clear record of each step.
+
+Speed alone didn't make it good, though. The first version worked but looked plain, so I set the design direction myself and gave it reference designs to work from. I also didn't take the code on trust. I asked for page-by-page and then frontend and backend reviews, read each finding and decided what to fix, and read through the code and tests it wrote. Those reviews caught real problems that the passing tests had missed, such as a login timing leak and stale search results.
+
+My takeaway: the AI is a fast pair of hands, but I still own the direction and the final check.
