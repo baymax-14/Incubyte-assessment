@@ -1,6 +1,6 @@
 # Chat transcript: building Stub with Claude Code
 
-Exported from the Claude Code session that built this project. The developer's prompts and Claude's replies are shown in full; tool calls are listed by name with a short description, and tool output is left out. The raw session log is in `session.jsonl` (images removed, email address redacted).
+Exported from the Claude Code session that built this project. The developer's prompts and Claude's replies are shown in full; tool calls are listed by name with a short description, and tool output is left out. The email address is redacted.
 
 ## Developer
 
