@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
@@ -9,7 +9,7 @@ import { CATEGORIES, type Event } from '../lib/types';
 import { EventCard } from '../components/EventCard';
 import { BookDialog } from '../components/BookDialog';
 import { Container } from '../components/Layout';
-import { ArrowIcon, EventImage, categoryLabel } from '../components/ui';
+import { ActiveUnderline, ArrowIcon, EventImage, categoryLabel } from '../components/ui';
 import { CardSkeleton, EmptyState, Notice } from '../components/Notice';
 
 const WHEN_TABS = [
@@ -31,6 +31,7 @@ export function EventsPage() {
   const featured = all.data?.find((e) => !bookingBlocker(e)) ?? null;
 
   const [booking, setBooking] = useState<Event | null>(null);
+  const whenRef = useRef<HTMLDivElement>(null);
 
   /** Updates URL filters; empty values are dropped so URLs stay short. */
   function update(changes: FilterState) {
@@ -66,7 +67,7 @@ export function EventsPage() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="flex gap-5" role="group" aria-label="When">
+          <div ref={whenRef} className="relative flex gap-5" role="group" aria-label="When">
             {WHEN_TABS.map((tab) => {
               const active = (filters.when ?? '') === tab.value && !filters.from && !filters.to;
               return (
@@ -76,13 +77,14 @@ export function EventsPage() {
                   aria-pressed={active}
                   onClick={() => update({ when: tab.value, from: '', to: '' })}
                   className={`border-b-2 pb-1 text-sm font-semibold transition-colors ${
-                    active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
+                    active ? 'border-transparent text-ink' : 'border-transparent text-muted hover:text-ink'
                   }`}
                 >
                   {tab.label}
                 </button>
               );
             })}
+            <ActiveUnderline container={whenRef} active={`${filters.when ?? ''}|${filters.from ?? ''}|${filters.to ?? ''}`} />
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
             {CATEGORIES.map((c) => (
@@ -135,7 +137,8 @@ export function EventsPage() {
             <p className="mt-6 text-sm text-muted" aria-live="polite">
               {events.length} event{events.length === 1 ? '' : 's'}
             </p>
-            <div className={`mt-6 grid gap-x-10 gap-y-12 lg:grid-cols-2 ${results.loading ? 'opacity-60' : ''}`}>
+            {/* keyed on the result set, so a new set of results fades in rather than swapping */}
+            <div key={events.map((e) => e.id).join()} className={`animate-fade-in mt-6 grid gap-x-10 gap-y-12 lg:grid-cols-2 ${results.loading ? 'opacity-60' : ''}`}>
               {events.map((event) => (
                 <EventCard key={event.id} event={event} onBook={setBooking} />
               ))}

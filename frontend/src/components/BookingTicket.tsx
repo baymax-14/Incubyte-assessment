@@ -13,7 +13,8 @@ export function BookingTicket({ booking, onClose }: { booking: Booking; onClose?
       <p role="status" className="font-semibold text-ok">
         {booking.tickets} ticket{plural} booked for {event.name}.
       </p>
-      <div className="overflow-hidden rounded-lg border border-outline bg-surface">
+      {/* the ticket "prints" out of a slot, then the reference is stamped on */}
+      <div className="animate-ticket-print overflow-hidden rounded-lg border border-outline bg-surface">
         <EventImage src={event.imageUrl} category={event.category} className="h-28 w-full" />
         <div className="grid gap-3 p-4">
           <h3 className="headline text-2xl">{event.name}</h3>
@@ -38,7 +39,7 @@ export function BookingTicket({ booking, onClose }: { booking: Booking; onClose?
         </div>
         <div className="flex items-center justify-between border-t border-dashed border-outline px-4 py-3">
           <span className="text-xs text-muted">Booking reference</span>
-          <span className="font-display text-lg tracking-wider">{bookingRef(booking.id)}</span>
+          <span className="animate-stamp inline-block font-display text-lg tracking-wider">{bookingRef(booking.id)}</span>
         </div>
       </div>
       <div className="flex flex-wrap justify-end gap-2">

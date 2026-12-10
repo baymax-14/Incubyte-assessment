@@ -14,6 +14,7 @@ Built test-first for the Incubyte TDD kata. The requirements are in [PRD.md](PRD
 - **Booking:** choose a number of tickets. The total uses the price at the time of booking. Seats can never go negative, even with requests at the same moment. The Book button is disabled when an event is sold out or has started. After booking you get a ticket with a booking reference and an "Add to calendar" (.ics) download.
 - **My bookings:** bookings sorted into Upcoming, Past and Cancelled tabs. Cancel confirmed bookings before the event starts, which returns the seats.
 - **Admin:** create, edit and delete events, and add seats. Events can have an optional photo URL. A stats row shows upcoming events, tickets sold, active bookings and revenue, with tickets sold per event. Event codes are unique. An event with confirmed bookings can't be deleted.
+- **Motion:** the booking ticket prints out and its reference is stamped on, event photos morph from the card into the event page (View Transitions), seat counts tick down after a booking, and tabs and dialogs ease into place. With "reduce motion" turned on, movement is replaced by simple fades.
 
 ### Business rules (all enforced on the server and tested)
 
@@ -80,7 +81,7 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** (99% statement coverage) and **51 frontend tests**, all passing.
+`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** (99% statement coverage) and **53 frontend tests**, all passing.
 
 ## API
 

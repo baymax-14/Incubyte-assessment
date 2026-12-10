@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
@@ -8,7 +8,7 @@ import { canCancel, hasStarted } from '../lib/rules';
 import type { Booking } from '../lib/types';
 import { Container } from '../components/Layout';
 import { Modal } from '../components/Modal';
-import { DateBlock, EventImage, categoryLabel } from '../components/ui';
+import { ActiveUnderline, DateBlock, EventImage, categoryLabel } from '../components/ui';
 import { CardSkeleton, EmptyState, Notice } from '../components/Notice';
 
 type Tab = 'upcoming' | 'past' | 'cancelled';
@@ -36,6 +36,7 @@ export function BookingsPage() {
   const [toCancel, setToCancel] = useState<Booking | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   async function confirmCancel() {
     if (!toCancel) return;
@@ -73,7 +74,7 @@ export function BookingsPage() {
 
       {!!bookings?.length && (
         <>
-          <div role="tablist" aria-label="Bookings" className="flex gap-6 border-b border-line">
+          <div ref={tabsRef} role="tablist" aria-label="Bookings" className="relative flex gap-6 border-b border-line">
             {(['upcoming', 'past', 'cancelled'] as const).map((t) => (
               <button
                 key={t}
@@ -84,18 +85,19 @@ export function BookingsPage() {
                 aria-controls="bookings-panel"
                 onClick={() => setTab(t)}
                 className={`-mb-px border-b-2 pb-2 text-sm font-semibold capitalize transition-colors ${
-                  tab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
+                  tab === t ? 'border-transparent text-ink' : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
                 {t} <span className="font-normal text-muted">({counts[t]})</span>
               </button>
             ))}
+            <ActiveUnderline container={tabsRef} active={tab} className="-bottom-px" />
           </div>
 
           {shown.length === 0 ? (
             <EmptyState title={EMPTY[tab]} />
           ) : (
-            <ul id="bookings-panel" className="divide-y divide-line" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+            <ul key={tab} id="bookings-panel" className="animate-fade-in divide-y divide-line" role="tabpanel" aria-labelledby={`tab-${tab}`}>
               {shown.map((b) => {
                 const status = STATUS[tabOf(b)];
                 return (

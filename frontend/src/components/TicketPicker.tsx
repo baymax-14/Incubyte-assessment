@@ -4,6 +4,7 @@ import { formatPrice } from '../lib/format';
 import { bookingBlocker } from '../lib/rules';
 import type { Booking, Event } from '../lib/types';
 import { Notice } from './Notice';
+import { Count } from './ui';
 
 interface Props {
   event: Event;
@@ -70,7 +71,7 @@ export function TicketPicker({ event, onBooked }: Props) {
           >
             <StepIcon plus />
           </button>
-          <span className="text-sm text-muted">{blocker ?? `${max} available`}</span>
+          <span className="text-sm text-muted">{blocker ?? <Count value={max} suffix=" available" />}</span>
         </div>
         {!blocker && !valid && <p className="mt-2 text-sm text-danger">Choose a whole number from 1 to {max}.</p>}
       </div>

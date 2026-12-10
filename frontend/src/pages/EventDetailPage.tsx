@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
 import { formatDate, formatPrice, formatTime } from '../lib/format';
 import { bookingBlocker } from '../lib/rules';
-import type { Booking } from '../lib/types';
+import type { Booking, Event } from '../lib/types';
+import { photoTransition } from '../lib/transition';
 import { Container } from '../components/Layout';
 import { TicketPicker } from '../components/TicketPicker';
 import { BookingTicket } from '../components/BookingTicket';
-import { DateBlock, EventImage, categoryLabel } from '../components/ui';
+import { Count, DateBlock, EventImage, categoryLabel } from '../components/ui';
 import { EmptyState, Notice } from '../components/Notice';
 
 /** Keyed on the id so moving between events starts fresh (no old event or booking shown). */
@@ -18,7 +19,10 @@ export function EventDetailPage() {
 }
 
 function EventDetail({ id }: { id: number }) {
-  const { data: event, error, errorStatus, loading, reload } = useLoad(() => api.getEvent(id), [id]);
+  const { data, error, errorStatus, loading, reload } = useLoad(() => api.getEvent(id), [id]);
+  // Coming from a card, draw its copy straight away (so the photo can morph) until fresh data lands.
+  const passed = (useLocation().state as { event?: Event } | null)?.event;
+  const event = data ?? (passed?.id === id ? passed : null);
   const [booking, setBooking] = useState<Booking | null>(null);
 
   // 400 is a malformed id in the URL, which is just as missing
@@ -59,6 +63,7 @@ function EventDetail({ id }: { id: number }) {
               src={event.imageUrl}
               category={event.category}
               alt={event.name}
+              style={{ viewTransitionName: photoTransition(event.id) }}
               className="h-64 w-full rounded-md border border-white/10 lg:col-span-5 lg:h-80"
             />
             <div className="grid gap-5 lg:col-span-7">
@@ -92,7 +97,7 @@ function EventDetail({ id }: { id: number }) {
             <Info title="When">{formatDate(event.startsAt)}</Info>
             <Info title="Where">{event.venue}</Info>
             <Info title="Tickets">
-              {event.seatsAvailable === 0 ? 'None left.' : `${event.seatsAvailable} left at ${formatPrice(event.ticketPrice)} each.`}
+              {event.seatsAvailable === 0 ? 'None left.' : <Count value={event.seatsAvailable} suffix={` left at ${formatPrice(event.ticketPrice)} each.`} />}
             </Info>
             <Info title="Cancelling">
               Cancel from My bookings any time before the event starts. Your seats go straight back on sale.

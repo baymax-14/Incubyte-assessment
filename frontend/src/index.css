@@ -20,6 +20,27 @@
   --color-danger: #ba1a1a;
   --color-warn: #b45309;
 
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-ticket-print: ticket-print 650ms var(--ease-out-expo) both;
+  --animate-stamp: stamp 420ms var(--ease-out-expo) 520ms both;
+  --animate-fade-in: fade-in 220ms ease-out both;
+  --animate-modal-in: modal-in 260ms var(--ease-out-expo) both;
+
+  @keyframes ticket-print {
+    from { clip-path: inset(0 0 100% 0); transform: translateY(-16px); }
+    to { clip-path: inset(0 0 0 0); transform: none; }
+  }
+  @keyframes stamp {
+    from { opacity: 0; transform: scale(1.8) rotate(-8deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  }
+
   --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
@@ -45,10 +66,29 @@
     background: rgb(20 19 19 / 0.7);
     backdrop-filter: blur(4px);
   }
+  dialog[open] {
+    animation: var(--animate-modal-in);
+  }
+  dialog[open]::backdrop {
+    animation: var(--animate-fade-in);
+  }
+  ::view-transition-group(*) {
+    animation-duration: 420ms;
+    animation-timing-function: var(--ease-out-expo);
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
+  }
+  /* Reduced motion: no movement, but keep fades so state changes still read. */
   @media (prefers-reduced-motion: reduce) {
+    .animate-ticket-print,
+    .animate-stamp,
+    dialog[open] {
+      animation-name: fade-in !important;
+    }
     *, ::before, ::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
+      transition-property: opacity, color, background-color, border-color !important;
     }
   }
 }
