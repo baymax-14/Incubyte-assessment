@@ -34,6 +34,8 @@ const createSchema = z.object({ ...eventFields, seatsAvailable: z.number().int()
 // Seats only change through add-seats, bookings and cancellations, so PUT rejects them (strict).
 const updateSchema = z.object(eventFields).partial().strict();
 
+const addSeatsSchema = z.object({ seats: z.number().int('must be a whole number').min(1, 'must be at least 1') });
+
 const searchSchema = z.object({
   name: z.string().trim().optional(),
   venue: z.string().trim().optional(),
@@ -112,7 +114,17 @@ export class EventsService {
 
   delete(id: number): void {
     this.get(id);
+    const booked = this.db.prepare("SELECT 1 FROM bookings WHERE event_id = ? AND status = 'confirmed'").get(id);
+    // Keeps users' booking history intact; admins cancel or wait instead.
+    if (booked) throw new AppError(409, 'EVENT_HAS_BOOKINGS', 'This event has confirmed bookings and cannot be deleted');
     this.db.prepare('DELETE FROM events WHERE id = ?').run(id);
+  }
+
+  addSeats(id: number, input: unknown): Event {
+    const { seats } = validate(addSeatsSchema, input);
+    this.get(id);
+    this.db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?').run(seats, id);
+    return this.get(id);
   }
 
   private assertFuture(startsAt: string) {

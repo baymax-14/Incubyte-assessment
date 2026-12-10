@@ -7,6 +7,8 @@ import { authRoutes } from './auth/auth.routes.js';
 import { requireAuth } from './http/auth.middleware.js';
 import { EventsService } from './events/events.service.js';
 import { eventRoutes } from './events/events.routes.js';
+import { BookingsService } from './bookings/bookings.service.js';
+import { bookingRoutes } from './bookings/bookings.routes.js';
 
 export interface AppDeps {
   db: DB;
@@ -25,7 +27,9 @@ export function createApp({ db, jwtSecret, now, corsOrigin }: AppDeps) {
 
   // Everything below requires a valid token.
   app.use('/api', requireAuth(jwtSecret));
-  app.use('/api/events', eventRoutes(new EventsService(db, now)));
+  const events = new EventsService(db, now);
+  app.use('/api/events', eventRoutes(events));
+  app.use('/api', bookingRoutes(new BookingsService(db, events, now)));
 
   app.use(errorHandler);
   return app;

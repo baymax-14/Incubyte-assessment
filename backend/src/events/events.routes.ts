@@ -21,6 +21,9 @@ export function eventRoutes(events: EventsService) {
   router.post('/', requireAdmin, (req, res) => {
     res.status(201).json(events.create(req.body));
   });
+  router.post('/:id/add-seats', requireAdmin, (req, res) => {
+    res.json(events.addSeats(parseId(req.params.id), req.body));
+  });
   router.put('/:id', requireAdmin, (req, res) => {
     res.json(events.update(parseId(req.params.id), req.body));
   });

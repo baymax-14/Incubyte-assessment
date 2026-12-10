@@ -22,6 +22,20 @@ CREATE TABLE IF NOT EXISTS events (
   price_cents     INTEGER NOT NULL CHECK (price_cents >= 0),
   seats_available INTEGER NOT NULL CHECK (seats_available >= 0)
 );
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES users(id),
+  -- events with confirmed bookings can't be deleted, so only cancelled ones cascade
+  event_id     INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  tickets      INTEGER NOT NULL CHECK (tickets >= 1),
+  total_cents  INTEGER NOT NULL CHECK (total_cents >= 0), -- price snapshot at booking time
+  booked_at    TEXT NOT NULL,
+  status       TEXT NOT NULL CHECK (status IN ('confirmed', 'cancelled')),
+  cancelled_at TEXT
+);
+CREATE INDEX IF NOT EXISTS bookings_user ON bookings(user_id);
+CREATE INDEX IF NOT EXISTS bookings_event ON bookings(event_id);
 `;
 
 /** Opens (or creates) the SQLite database and makes sure the schema exists. */
