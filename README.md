@@ -79,7 +79,7 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **85 backend tests** (99% statement coverage) and **12 frontend tests**, all passing.
+`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **90 backend tests** (99% statement coverage) and **31 frontend tests**, all passing.
 
 ## API
 
@@ -144,6 +144,7 @@ Design choices:
 - **Requirements:** Claude read the assessment PDF and wrote [PRD.md](PRD.md). The PRD turns the brief into numbered business rules, an endpoint table, a test checklist and a list of open questions with assumptions, such as how admins are created and whether events with bookings can be deleted.
 - **TDD on the backend:** for each feature (auth, events, bookings), Claude wrote the failing API tests first and committed them, then wrote the code to make them pass and committed that, then refactored (for example, extracting `toCents` and `parseId`). The `test:` / `feat:` / `refactor:` commits show this.
 - **Frontend:** Claude built the React pages and the visual design. It then tested the app in a browser: registering, booking, cancelling, logging in as admin, the duplicate-code error and the mobile layout. Two real bugs came out of that. A React StrictMode effect logged users out on reload, and the modal closed itself straight away. Both were fixed, and the logout bug got a regression test.
+- **Review:** Claude reviewed the whole repo, found three edge cases (editing an event that has started, no upper limit on prices and seats, a 500 error for oversized request bodies) and fixed them test-first. It also added frontend tests for the booking dialog, My Bookings and the route guards.
 - **Docs:** this README and the test report.
 
 Every AI-assisted commit has a `Co-Authored-By` trailer. The full chat history is in [`prompts/`](prompts/).
