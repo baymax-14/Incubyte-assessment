@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { BookingsService } from './bookings.service.js';
-import { parseId } from '../events/events.routes.js';
+import { parseId } from '../http/params.js';
 
 /** Mounted at /api, since booking lives under /events/:id and the rest under /bookings. */
 export function bookingRoutes(bookings: BookingsService) {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DB } from '../db.js';
 import { AppError, validate } from '../http/errors.js';
+import { toCents } from '../money.js';
 import type { EventsService } from '../events/events.service.js';
 
 export interface Booking {
@@ -53,7 +54,7 @@ export class BookingsService {
           `INSERT INTO bookings (user_id, event_id, tickets, total_cents, booked_at, status)
            VALUES (?, ?, ?, ?, ?, 'confirmed')`,
         )
-        .run(userId, eventId, tickets, Math.round(event.ticketPrice * 100) * tickets, now);
+        .run(userId, eventId, tickets, toCents(event.ticketPrice) * tickets, now);
       return this.get(Number(lastInsertRowid));
     })();
   }

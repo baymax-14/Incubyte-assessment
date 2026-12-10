@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DB } from '../db.js';
 import { AppError, validate } from '../http/errors.js';
+import { toCents } from '../money.js';
 
 export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 
@@ -19,7 +20,7 @@ export interface Event {
 const price = z
   .number()
   .nonnegative()
-  .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, 'must have at most 2 decimal places');
+  .refine((n) => Math.abs(toCents(n) - n * 100) < 1e-6, 'must have at most 2 decimal places');
 const isoDate = z.iso.datetime({ offset: true }).transform((s) => new Date(s).toISOString());
 
 const eventFields = {
@@ -74,8 +75,8 @@ export class EventsService {
     if (q.category) add('category = ?', q.category);
     if (q.from) add('starts_at >= ?', q.from);
     if (q.to) add('starts_at <= ?', q.to);
-    if (q.minPrice !== undefined) add('price_cents >= ?', Math.round(q.minPrice * 100));
-    if (q.maxPrice !== undefined) add('price_cents <= ?', Math.round(q.maxPrice * 100));
+    if (q.minPrice !== undefined) add('price_cents >= ?', toCents(q.minPrice));
+    if (q.maxPrice !== undefined) add('price_cents <= ?', toCents(q.maxPrice));
     return this.db.prepare(`${SELECT} WHERE ${where.join(' AND ')} ORDER BY starts_at, id`).all(...params) as Event[];
   }
 
@@ -94,7 +95,7 @@ export class EventsService {
         `INSERT INTO events (code, name, venue, category, starts_at, price_cents, seats_available)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(e.code, e.name, e.venue, e.category, e.startsAt, Math.round(e.ticketPrice * 100), e.seatsAvailable);
+      .run(e.code, e.name, e.venue, e.category, e.startsAt, toCents(e.ticketPrice), e.seatsAvailable);
     return this.get(Number(lastInsertRowid));
   }
 
@@ -108,7 +109,7 @@ export class EventsService {
       .prepare(
         `UPDATE events SET code = ?, name = ?, venue = ?, category = ?, starts_at = ?, price_cents = ? WHERE id = ?`,
       )
-      .run(next.code, next.name, next.venue, next.category, next.startsAt, Math.round(next.ticketPrice * 100), id);
+      .run(next.code, next.name, next.venue, next.category, next.startsAt, toCents(next.ticketPrice), id);
     return this.get(id);
   }
 

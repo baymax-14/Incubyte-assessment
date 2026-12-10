@@ -1,14 +1,7 @@
 import { Router } from 'express';
 import type { EventsService } from './events.service.js';
 import { requireAdmin } from '../http/auth.middleware.js';
-import { AppError } from '../http/errors.js';
-
-/** Route ids that aren't positive integers can't match an event. */
-export function parseId(raw: unknown, what = 'Event'): number {
-  const id = Number(raw);
-  if (!Number.isInteger(id) || id <= 0) throw new AppError(404, `${what.toUpperCase()}_NOT_FOUND`, `${what} not found`);
-  return id;
-}
+import { parseId } from '../http/params.js';
 
 export function eventRoutes(events: EventsService) {
   const router = Router();
