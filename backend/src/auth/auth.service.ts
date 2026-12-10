@@ -21,6 +21,8 @@ const registerSchema = z.object({
 const loginSchema = z.object({ email, password: z.string().min(1, 'is required') });
 
 const TOKEN_TTL = '1h';
+// Checked against when the email is unknown, so both paths cost one bcrypt compare and take the same time.
+const DUMMY_HASH = bcrypt.hashSync('no-such-user', 10);
 
 export class AuthService {
   constructor(
@@ -46,8 +48,9 @@ export class AuthService {
     const row = this.db
       .prepare('SELECT id, name, email, role, password_hash AS hash FROM users WHERE email = ?')
       .get(email) as (PublicUser & { hash: string }) | undefined;
-    // Same error for unknown email and wrong password so accounts can't be enumerated.
-    if (!row || !bcrypt.compareSync(password, row.hash)) {
+    // Same error and same work for unknown email and wrong password, so accounts can't be enumerated.
+    const passwordOk = bcrypt.compareSync(password, row?.hash ?? DUMMY_HASH);
+    if (!row || !passwordOk) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
     }
     const { hash: _hash, ...user } = row;

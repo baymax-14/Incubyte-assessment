@@ -49,7 +49,13 @@ npm install
 copy .env.example .env
 ```
 
-Edit `backend/.env`: set `JWT_SECRET` to a long random string, and set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8+ characters). Then:
+Edit `backend/.env`: set `JWT_SECRET` to a long random string (at least 32 characters; the server refuses the example value), and set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8+ characters). One way to make a secret:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Then:
 
 ```powershell
 npm run seed
@@ -81,7 +87,7 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** (99% statement coverage) and **55 frontend tests**, all passing.
+`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **114 backend tests** (99% statement coverage) and **55 frontend tests**, all passing.
 
 ## API
 

@@ -26,7 +26,7 @@ export function createApp({ db, jwtSecret, now, corsOrigin }: AppDeps) {
   app.use('/api/auth', authRoutes(new AuthService(db, jwtSecret)));
 
   // Everything below requires a valid token.
-  app.use('/api', requireAuth(jwtSecret));
+  app.use('/api', requireAuth(jwtSecret, db));
   const events = new EventsService(db, now);
   app.use('/api/events', eventRoutes(events));
   app.use('/api', bookingRoutes(new BookingsService(db, events, now)));
