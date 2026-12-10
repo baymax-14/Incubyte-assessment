@@ -11,6 +11,13 @@ export function eventRoutes(events: EventsService) {
   router.get('/search', (req, res) => {
     res.json(events.search(req.query));
   });
+  // Fixed paths come before /:id so they aren't read as ids.
+  router.get('/stats', requireAdmin, (_req, res) => {
+    res.json(events.stats());
+  });
+  router.get('/:id', (req, res) => {
+    res.json(events.get(parseId(req.params.id)));
+  });
   router.post('/', requireAdmin, (req, res) => {
     res.status(201).json(events.create(req.body));
   });

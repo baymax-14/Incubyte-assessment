@@ -51,7 +51,14 @@ const searchSchema = z.object({
   to: isoDate.optional(),
   minPrice: z.coerce.number().nonnegative().optional(),
   maxPrice: z.coerce.number().nonnegative().optional(),
+  sort: z.enum(['date', 'price_asc', 'price_desc']).default('date'),
 });
+
+const ORDER_BY = {
+  date: 'starts_at, id',
+  price_asc: 'price_cents, starts_at, id',
+  price_desc: 'price_cents DESC, starts_at, id',
+} as const;
 
 const SELECT = `SELECT id, code, name, venue, category, starts_at AS startsAt,
   price_cents / 100.0 AS ticketPrice, seats_available AS seatsAvailable FROM events`;
@@ -83,7 +90,25 @@ export class EventsService {
     if (q.to) add('starts_at <= ?', q.to);
     if (q.minPrice !== undefined) add('price_cents >= ?', toCents(q.minPrice));
     if (q.maxPrice !== undefined) add('price_cents <= ?', toCents(q.maxPrice));
-    return this.db.prepare(`${SELECT} WHERE ${where.join(' AND ')} ORDER BY starts_at, id`).all(...params) as Event[];
+    return this.db.prepare(`${SELECT} WHERE ${where.join(' AND ')} ORDER BY ${ORDER_BY[q.sort]}`).all(...params) as Event[];
+  }
+
+  /** Sales summary for the admin dashboard; cancelled bookings don't count. */
+  stats() {
+    const totals = this.db
+      .prepare(
+        `SELECT COUNT(*) AS confirmedBookings, COALESCE(SUM(tickets), 0) AS ticketsSold,
+           COALESCE(SUM(total_cents), 0) / 100.0 AS revenue
+         FROM bookings WHERE status = 'confirmed'`,
+      )
+      .get() as { confirmedBookings: number; ticketsSold: number; revenue: number };
+    const { upcomingEvents } = this.db
+      .prepare('SELECT COUNT(*) AS upcomingEvents FROM events WHERE starts_at > ?')
+      .get(this.now().toISOString()) as { upcomingEvents: number };
+    const rows = this.db
+      .prepare("SELECT event_id AS id, SUM(tickets) AS sold FROM bookings WHERE status = 'confirmed' GROUP BY event_id")
+      .all() as { id: number; sold: number }[];
+    return { upcomingEvents, ...totals, soldByEvent: Object.fromEntries(rows.map((r) => [r.id, r.sold])) };
   }
 
   get(id: number): Event {
