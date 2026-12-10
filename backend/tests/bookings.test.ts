@@ -133,6 +133,10 @@ describe('bookings API', () => {
       expect(seatsOf(eventId)).toBe(10);
     });
 
+    it('rejects adding an absurd number of seats', async () => {
+      expect((await addSeats(1e12)).status).toBe(400);
+    });
+
     it('returns 404 for an unknown event', async () => {
       expect((await addSeats(5, admin, 999)).status).toBe(404);
     });

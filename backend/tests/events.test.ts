@@ -77,6 +77,8 @@ describe('events API', () => {
       ['price with fractions of a cent', { ticketPrice: 10.005 }],
       ['fractional seats', { seatsAvailable: 1.5 }],
       ['negative seats', { seatsAvailable: -3 }],
+      ['absurdly high price', { ticketPrice: 1e20 }],
+      ['absurdly many seats', { seatsAvailable: 1e12 }],
       ['invalid date', { startsAt: 'tomorrow' }],
       ['date in the past', { startsAt: '2026-12-31T23:00:00.000Z' }],
     ])('rejects %s', async (_label, override) => {
@@ -192,6 +194,17 @@ describe('events API', () => {
       const { body: event } = await create(futureEvent());
       const res = await ctx.api.put(`/api/events/${event.id}`).set(auth(admin)).send({ startsAt: '2026-01-01T00:00:00.000Z' });
       expect(res.status).toBe(400);
+    });
+
+    it('allows editing other fields of an event that has already started', async () => {
+      const { body: event } = await create(futureEvent());
+      ctx.clock.now = new Date('2027-03-02T00:00:00.000Z');
+      const res = await ctx.api
+        .put(`/api/events/${event.id}`)
+        .set(auth(admin))
+        .send({ name: 'Renamed', startsAt: event.startsAt }); // the edit form resends the unchanged date
+      expect(res.status).toBe(200);
+      expect(res.body.name).toBe('Renamed');
     });
 
     it('returns 404 for an unknown event', async () => {
