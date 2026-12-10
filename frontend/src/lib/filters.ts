@@ -17,7 +17,8 @@ export function whenRange(when: string, now = new Date()): { from: Date; to: Dat
     return { from: saturday, to: endOfDay(sunday) };
   }
   if (when === 'month') {
-    return { from: now, to: endOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 0)) };
+    // start of today, not "now": a moving start would change the query on every render
+    return { from: startOfDay(now), to: endOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 0)) };
   }
   return null;
 }

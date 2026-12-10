@@ -45,8 +45,8 @@ export function EventsPage() {
 
   return (
     <>
-      {/* keyed so the search box follows the URL, e.g. after Clear filters */}
-      <Hero key={`${filters.q ?? ''}|${filters.category ?? ''}`} featured={featured} filters={filters} onSearch={update} />
+      {/* keyed on the search text so it follows the URL, e.g. after Clear filters */}
+      <Hero key={filters.q ?? ''} featured={featured} filters={filters} onSearch={update} onFeaturedStarted={all.reload} />
 
       <Container className="py-14 md:py-20">
         <div className="flex flex-col gap-6 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
@@ -149,9 +149,18 @@ export function EventsPage() {
   );
 }
 
-function Hero({ featured, filters, onSearch }: { featured: Event | null; filters: FilterState; onSearch: (f: FilterState) => void }) {
+interface HeroProps {
+  featured: Event | null;
+  filters: FilterState;
+  onSearch: (f: FilterState) => void;
+  onFeaturedStarted: () => void;
+}
+
+function Hero({ featured, filters, onSearch, onFeaturedStarted }: HeroProps) {
   const [q, setQ] = useState(filters.q ?? '');
   const [category, setCategory] = useState(filters.category ?? '');
+  // follow the category chips without remounting, so unsent search text survives
+  useEffect(() => setCategory(filters.category ?? ''), [filters.category]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -193,19 +202,24 @@ function Hero({ featured, filters, onSearch }: { featured: Event | null; filters
             </button>
           </form>
         </div>
-        {featured && <NextUp event={featured} />}
+        {featured && <NextUp event={featured} onStarted={onFeaturedStarted} />}
       </Container>
     </section>
   );
 }
 
 /** The soonest event you can still book, with a live countdown: the page's one moving part. */
-function NextUp({ event }: { event: Event }) {
+function NextUp({ event, onStarted }: { event: Event; onStarted: () => void }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+  // once it starts it can't be booked: reload so the card moves to the next event
+  const started = now >= new Date(event.startsAt);
+  useEffect(() => {
+    if (started) onStarted();
+  }, [started, onStarted]);
 
   return (
     <Link

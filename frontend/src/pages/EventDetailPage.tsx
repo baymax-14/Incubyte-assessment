@@ -11,12 +11,18 @@ import { BookingTicket } from '../components/BookingTicket';
 import { DateBlock, EventImage, categoryLabel } from '../components/ui';
 import { EmptyState, Notice } from '../components/Notice';
 
+/** Keyed on the id so moving between events starts fresh (no old event or booking shown). */
 export function EventDetailPage() {
-  const id = Number(useParams().id);
-  const { data: event, error, reload } = useLoad(() => api.getEvent(id), [id]);
+  const { id } = useParams();
+  return <EventDetail key={id} id={Number(id)} />;
+}
+
+function EventDetail({ id }: { id: number }) {
+  const { data: event, error, errorStatus, loading, reload } = useLoad(() => api.getEvent(id), [id]);
   const [booking, setBooking] = useState<Booking | null>(null);
 
-  if (error) {
+  // 400 is a malformed id in the URL, which is just as missing
+  if (error && (errorStatus === 404 || errorStatus === 400)) {
     return (
       <Container className="py-16">
         <EmptyState title="Event not found">
@@ -24,6 +30,16 @@ export function EventDetailPage() {
             Back to events
           </Link>
         </EmptyState>
+      </Container>
+    );
+  }
+  if (error && !event) {
+    return (
+      <Container className="grid justify-items-start gap-4 py-16">
+        <Notice>{error}</Notice>
+        <button type="button" className="btn-outline" disabled={loading} onClick={reload}>
+          {loading ? 'Trying again…' : 'Try again'}
+        </button>
       </Container>
     );
   }

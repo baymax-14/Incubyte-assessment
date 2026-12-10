@@ -23,6 +23,13 @@ describe('whenRange', () => {
   });
 
   it('returns nothing for any time', () => expect(whenRange('', new Date())).toBeNull());
+
+  it('this month starts at a stable time, so the search query does not change between renders', () => {
+    const a = toSearchParams({ when: 'month' }, local('2027-02-10T09:00:00.100'));
+    const b = toSearchParams({ when: 'month' }, local('2027-02-10T09:00:00.900'));
+    expect(a).toEqual(b);
+    expect(a.from).toBe(local('2027-02-10T00:00:00').toISOString());
+  });
 });
 
 describe('toSearchParams', () => {

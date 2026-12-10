@@ -49,4 +49,11 @@ describe('bookingIcs', () => {
     expect(lines).toContain('DESCRIPTION:2 tickets\\, booking BK-000042');
     expect(lines).toContain('UID:booking-42@stub');
   });
+
+  it('folds lines longer than 75 octets', () => {
+    const ics = bookingIcs({ ...booking, event: { ...booking.event, name: 'A'.repeat(120) } }, new Date('2026-12-10T10:00:00Z'));
+    const lines = ics.split('\r\n');
+    expect(lines.every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+    expect(ics).toContain(`SUMMARY:${'A'.repeat(67)}\r\n ${'A'.repeat(53)}`);
+  });
 });

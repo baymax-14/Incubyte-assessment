@@ -9,6 +9,9 @@ interface Props {
 /** Native <dialog>: focus trapping, Esc-to-close and the backdrop come from the browser. */
 export function Modal({ title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A drag that starts inside (e.g. selecting text) and ends on the backdrop also clicks the
+  // dialog element, so only close when the press started on the backdrop too.
+  const pressedBackdrop = useRef(false);
   // No close() on cleanup: it fires a "close" event, which would immediately unmount the modal
   // under StrictMode's double effect run. Unmounting removes the dialog from the top layer anyway.
   useEffect(() => {
@@ -19,7 +22,8 @@ export function Modal({ title, onClose, children }: Props) {
     <dialog
       ref={ref}
       onClose={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onPointerDown={(e) => (pressedBackdrop.current = e.target === ref.current)}
+      onClick={(e) => pressedBackdrop.current && e.target === ref.current && onClose()}
       aria-labelledby="modal-title"
       className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-lg border border-outline bg-surface p-0 text-ink shadow-2xl"
     >
