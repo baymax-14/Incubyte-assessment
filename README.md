@@ -8,7 +8,7 @@ Built test-first for the Incubyte TDD kata. The requirements are in [PRD.md](PRD
 
 ## Features
 
-- **Auth:** register and log in with JWT. Passwords are hashed with bcrypt. Everyone registers as a regular user; the admin account is created by the seed script.
+- **Auth:** register and log in with JWT. Passwords are hashed with bcrypt. Everyone registers as a regular user; the admin account is created by the seed script. Login takes the same time whether or not the email exists, every request checks the user still exists (and uses their current role), and the server refuses to start with a weak `JWT_SECRET`.
 - **Events:** list upcoming events, and search by name, venue, category, date range and price range. Quick tabs for this weekend and this month, sorting by date or price, and a "Next up" card with a live countdown. Filters combine and stay in the URL.
 - **Event page:** each event has its own page with the photo, details, cancellation rule and a ticket picker.
 - **Booking:** choose a number of tickets. The total uses the price at the time of booking. Seats can never go negative, even with requests at the same moment. The Book button is disabled when an event is sold out or has started. After booking you get a ticket with a booking reference and an "Add to calendar" (.ics) download.
@@ -35,7 +35,7 @@ Every error uses the same shape: `{ "error": { "code": "...", "message": "..." }
 | Backend | Node.js 22, TypeScript, Express 5, zod, jsonwebtoken, bcryptjs |
 | Database | SQLite through better-sqlite3 (a file on disk, created on first run) |
 | Frontend | React 19, Vite, Tailwind CSS 4, React Router |
-| Tests | Vitest and Supertest (API), Vitest and Testing Library (UI) |
+| Tests | Vitest and Supertest (API), Vitest and Testing Library (UI), Playwright (end-to-end) |
 
 ## Running locally
 
@@ -75,7 +75,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Vite forwards `/api` requests to the backend, so no extra setup is needed. Log in with the admin email and password from `.env`, or register a new user.
+Open http://localhost:5173. Vite forwards `/api` requests to the backend, so no extra setup is needed (`frontend/.env.example` is only for an API on another address). Log in with the admin email and password from `.env`, or register a new user.
 
 ### Tests
 
@@ -108,7 +108,9 @@ All routes except auth need `Authorization: Bearer <token>`.
 | POST | `/api/auth/register` | anyone |
 | POST | `/api/auth/login` | anyone |
 | GET | `/api/events` | user |
-| GET | `/api/events/search?name=&venue=&category=&from=&to=&minPrice=&maxPrice=` | user |
+| GET | `/api/events/search?name=&venue=&category=&from=&to=&minPrice=&maxPrice=&sort=` (`sort`: `date`, `price_asc`, `price_desc`) | user |
+| GET | `/api/events/:id` | user |
+| GET | `/api/events/stats` | admin |
 | POST | `/api/events` | admin |
 | PUT | `/api/events/:id` | admin |
 | DELETE | `/api/events/:id` | admin |
@@ -123,6 +125,9 @@ All routes except auth need `Authorization: Bearer <token>`.
 backend/
   src/
     app.ts                 wires routes, auth guard and error handler (takes db, secret and clock)
+    server.ts, config.ts   starts the API from .env settings
+    secret.ts              refuses weak JWT secrets
+    seed.ts                admin account and demo events
     db.ts                  SQLite schema
     auth/                  register and login
     events/                event CRUD, search, add seats
@@ -132,8 +137,11 @@ backend/
 frontend/
   src/
     lib/                   API client, auth context, booking rules, formatting
-    components/            EventCard, BookDialog, Filters, EventForm, Modal…
-    pages/                 Auth, Events, My bookings, Admin
+    components/            EventCard, TicketPicker, BookingTicket, EventForm, Modal…
+    pages/                 Auth, Events, Event page, My bookings, Admin
+  e2e/                     Playwright test for the full booking journey
+docs/                      test report and screenshots
+prompts/                   exported chat history with Claude
 ```
 
 Design choices:
@@ -167,7 +175,10 @@ Design choices:
 - **Frontend:** Claude built the React pages and the visual design. It then tested the app in a browser: registering, booking, cancelling, logging in as admin, the duplicate-code error and the mobile layout. Two real bugs came out of that. A React StrictMode effect logged users out on reload, and the modal closed itself straight away. Both were fixed, and the logout bug got a regression test.
 - **Review:** Claude reviewed the whole repo, found three edge cases (editing an event that has started, no upper limit on prices and seats, a 500 error for oversized request bodies) and fixed them test-first. It also added frontend tests for the booking dialog, My Bookings and the route guards. After the redesign, a second review of the frontend found eight more issues, the worst a filter that re-sent the search request in an endless loop; each was fixed with a test.
 - **Redesign:** from my Stitch mockups and reference images, Claude rebuilt the UI in a concert-poster style (Anton headlines, dark photo hero, date blocks), and added the event page, booking ticket with calendar export, booking tabs, admin stats and event photos. The new backend parts (photo URL, sorting, stats) were written test-first like the rest. I chose to skip a seat map, since the brief defines booking by ticket count at one price.
-- **Docs:** this README and the test report.
+- **Motion:** Claude added the ticket print and stamp, the photo morph into the event page, counting seat numbers and sliding tab underlines, with a reduced-motion fallback, and checked the timings in the browser.
+- **Later reviews:** a frontend review found pages opening at the old scroll position, the event list loading twice and stale results after a failed search. A backend review found a login timing leak, no check on the example JWT secret, and a 500 error for tokens of deleted users. I spotted the admin page jumping on load; the follow-up review traced it, found the same jump on the home page on phones, and fixed both. Every fix came with a test written first.
+- **End-to-end test:** a Playwright test runs the whole booking journey in a real browser. To check it really guards the app, Claude broke the seat return on cancel on purpose and confirmed the test failed.
+- **Docs:** this README, the test report and the screenshots.
 
 Every AI-assisted commit has a `Co-Authored-By` trailer. The full chat history is in [`prompts/`](prompts/).
 
