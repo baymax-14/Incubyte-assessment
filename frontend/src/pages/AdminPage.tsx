@@ -33,21 +33,20 @@ export function AdminPage() {
         </button>
       </header>
 
-      {stats && (
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
-          {[
-            ['Upcoming events', String(stats.upcomingEvents)],
-            ['Tickets sold', String(stats.ticketsSold)],
-            ['Active bookings', String(stats.confirmedBookings)],
-            ['Revenue', formatPrice(stats.revenue)],
-          ].map(([label, value]) => (
-            <div key={label} className="bg-surface p-5">
-              <dt className="text-sm text-muted">{label}</dt>
-              <dd className="mt-1 font-display text-4xl tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {/* Always drawn, with a dash until the numbers arrive, so the table below doesn't jump. */}
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
+        {[
+          ['Upcoming events', stats && String(stats.upcomingEvents)],
+          ['Tickets sold', stats && String(stats.ticketsSold)],
+          ['Active bookings', stats && String(stats.confirmedBookings)],
+          ['Revenue', stats && formatPrice(stats.revenue)],
+        ].map(([label, value]) => (
+          <div key={label} className="bg-surface p-5">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className={`mt-1 font-display text-4xl tabular-nums ${value ? '' : 'text-muted'}`}>{value ?? '–'}</dd>
+          </div>
+        ))}
+      </dl>
 
       {flash && <Notice kind="success">{flash}</Notice>}
       {error && <Notice>{error}</Notice>}
@@ -83,7 +82,7 @@ export function AdminPage() {
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-muted">{formatDate(e.startsAt)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{formatPrice(e.ticketPrice)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{stats?.soldByEvent[e.id] ?? 0}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{stats ? (stats.soldByEvent[e.id] ?? 0) : '–'}</td>
                   <td className={`px-4 py-3 text-right tabular-nums ${e.seatsAvailable === 0 ? 'font-semibold text-danger' : ''}`}>
                     {e.seatsAvailable}
                   </td>

@@ -50,7 +50,7 @@ export function EventsPage() {
   return (
     <>
       {/* keyed on the search text so it follows the URL, e.g. after Clear filters */}
-      <Hero key={filters.q ?? ''} featured={featured} filters={filters} onSearch={update} onFeaturedStarted={all.reload} />
+      <Hero key={filters.q ?? ''} featured={featured} loading={!all.data && !all.error} filters={filters} onSearch={update} onFeaturedStarted={all.reload} />
 
       <Container className="py-14 md:py-20">
         <div className="flex flex-col gap-6 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
@@ -158,12 +158,13 @@ export function EventsPage() {
 
 interface HeroProps {
   featured: Event | null;
+  loading: boolean;
   filters: FilterState;
   onSearch: (f: FilterState) => void;
   onFeaturedStarted: () => void;
 }
 
-function Hero({ featured, filters, onSearch, onFeaturedStarted }: HeroProps) {
+function Hero({ featured, loading, filters, onSearch, onFeaturedStarted }: HeroProps) {
   const [q, setQ] = useState(filters.q ?? '');
   const [category, setCategory] = useState(filters.category ?? '');
   // follow the category chips without remounting, so unsent search text survives
@@ -211,7 +212,7 @@ function Hero({ featured, filters, onSearch, onFeaturedStarted }: HeroProps) {
             </button>
           </form>
         </div>
-        {featured && <NextUp event={featured} onStarted={onFeaturedStarted} />}
+        {featured ? <NextUp event={featured} onStarted={onFeaturedStarted} /> : loading && <NextUpPlaceholder />}
       </Container>
     </section>
   );
@@ -247,6 +248,21 @@ function NextUp({ event, onStarted }: { event: Event; onStarted: () => void }) {
         </span>
       </div>
     </Link>
+  );
+}
+
+/** Same frame and line heights as NextUp, so the hero doesn't jump when the card arrives (stacked on phones). */
+function NextUpPlaceholder() {
+  return (
+    <div data-next-up-placeholder aria-hidden className="w-full shrink-0 overflow-hidden rounded-lg border border-white/10 bg-night-2/80 md:w-72">
+      <div className="h-36 animate-pulse bg-white/5" />
+      <div className="invisible grid gap-1 p-4">
+        <span className="text-xs">Next up</span>
+        <span className="headline text-2xl">Loading</span>
+        <span className="text-sm">Starts in</span>
+        <span className="mt-2 text-sm">See details</span>
+      </div>
+    </div>
   );
 }
 
