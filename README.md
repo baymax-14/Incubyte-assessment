@@ -4,15 +4,16 @@ A full-stack app for browsing events, booking tickets and managing events. Users
 
 Built test-first for the Incubyte TDD kata. The requirements are in [PRD.md](PRD.md).
 
-![Events dashboard](docs/screenshots/events.jpg)
+![Home page](docs/screenshots/events.jpg)
 
 ## Features
 
 - **Auth:** register and log in with JWT. Passwords are hashed with bcrypt. Everyone registers as a regular user; the admin account is created by the seed script.
-- **Events:** list upcoming events, and search by name, venue, category, date range and price range. Filters combine and stay in the URL.
-- **Booking:** choose a number of tickets. The total uses the price at the time of booking. Seats can never go negative, even with requests at the same moment. The Book button is disabled when an event is sold out or has started.
-- **My bookings:** see your bookings and their status. Cancel confirmed bookings before the event starts, which returns the seats.
-- **Admin:** create, edit and delete events, and add seats. Event codes are unique. An event with confirmed bookings can't be deleted.
+- **Events:** list upcoming events, and search by name, venue, category, date range and price range. Quick tabs for this weekend and this month, sorting by date or price, and a "Next up" card with a live countdown. Filters combine and stay in the URL.
+- **Event page:** each event has its own page with the photo, details, cancellation rule and a ticket picker.
+- **Booking:** choose a number of tickets. The total uses the price at the time of booking. Seats can never go negative, even with requests at the same moment. The Book button is disabled when an event is sold out or has started. After booking you get a ticket with a booking reference and an "Add to calendar" (.ics) download.
+- **My bookings:** bookings sorted into Upcoming, Past and Cancelled tabs. Cancel confirmed bookings before the event starts, which returns the seats.
+- **Admin:** create, edit and delete events, and add seats. Events can have an optional photo URL. A stats row shows upcoming events, tickets sold, active bookings and revenue, with tickets sold per event. Event codes are unique. An event with confirmed bookings can't be deleted.
 
 ### Business rules (all enforced on the server and tested)
 
@@ -79,7 +80,7 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **90 backend tests** (99% statement coverage) and **31 frontend tests**, all passing.
+`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** and **45 frontend tests**, all passing.
 
 ## API
 
@@ -129,15 +130,18 @@ Design choices:
 
 | | |
 |---|---|
-| ![Login](docs/screenshots/login.jpg) | ![Book dialog](docs/screenshots/book-dialog.jpg) |
+| ![Login](docs/screenshots/login.jpg) | ![Event list](docs/screenshots/events-list.jpg) |
+| ![Event page](docs/screenshots/event-detail.jpg) | ![Booking confirmation](docs/screenshots/booked.jpg) |
 | ![My bookings](docs/screenshots/my-bookings.jpg) | ![Admin](docs/screenshots/admin.jpg) |
-| ![Duplicate event code error](docs/screenshots/admin-duplicate-code.jpg) | ![Mobile](docs/screenshots/mobile.jpg) |
+| ![Mobile](docs/screenshots/mobile.jpg) | |
 
 ## My AI Usage
 
 ### Tools used
 
 - **Claude Code (Claude Opus 5.5)** in the Claude desktop app.
+- **Google Stitch** for visual inspiration: I generated mockups of a home page and an event page and shared them, with a few concert-site screenshots, as references for the redesign. No Stitch code was copied; Claude rebuilt the look in the existing components.
+- **Unsplash** photos for the demo events (free Unsplash licence).
 
 ### How I used it
 
@@ -145,6 +149,7 @@ Design choices:
 - **TDD on the backend:** for each feature (auth, events, bookings), Claude wrote the failing API tests first and committed them, then wrote the code to make them pass and committed that, then refactored (for example, extracting `toCents` and `parseId`). The `test:` / `feat:` / `refactor:` commits show this.
 - **Frontend:** Claude built the React pages and the visual design. It then tested the app in a browser: registering, booking, cancelling, logging in as admin, the duplicate-code error and the mobile layout. Two real bugs came out of that. A React StrictMode effect logged users out on reload, and the modal closed itself straight away. Both were fixed, and the logout bug got a regression test.
 - **Review:** Claude reviewed the whole repo, found three edge cases (editing an event that has started, no upper limit on prices and seats, a 500 error for oversized request bodies) and fixed them test-first. It also added frontend tests for the booking dialog, My Bookings and the route guards.
+- **Redesign:** from my Stitch mockups and reference images, Claude rebuilt the UI in a concert-poster style (Anton headlines, dark photo hero, date blocks), and added the event page, booking ticket with calendar export, booking tabs, admin stats and event photos. The new backend parts (photo URL, sorting, stats) were written test-first like the rest. I chose to skip a seat map, since the brief defines booking by ticket count at one price.
 - **Docs:** this README and the test report.
 
 Every AI-assisted commit has a `Co-Authored-By` trailer. The full chat history is in [`prompts/`](prompts/).
