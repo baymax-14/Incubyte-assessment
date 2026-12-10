@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import type { DB } from './db.js';
-import { errorHandler } from './http/errors.js';
+import { AppError, errorHandler } from './http/errors.js';
 import { AuthService } from './auth/auth.service.js';
 import { authRoutes } from './auth/auth.routes.js';
 import { requireAuth } from './http/auth.middleware.js';
@@ -31,6 +31,9 @@ export function createApp({ db, jwtSecret, now, corsOrigin }: AppDeps) {
   app.use('/api/events', eventRoutes(events));
   app.use('/api', bookingRoutes(new BookingsService(db, events, now)));
 
+  app.use('/api', () => {
+    throw new AppError(404, 'NOT_FOUND', 'Route not found');
+  });
   app.use(errorHandler);
   return app;
 }
