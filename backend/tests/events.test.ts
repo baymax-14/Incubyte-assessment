@@ -54,7 +54,7 @@ describe('events API', () => {
     it('creates an event and returns it', async () => {
       const res = await create(futureEvent());
       expect(res.status).toBe(201);
-      expect(res.body).toEqual({ id: expect.any(Number), ...futureEvent() });
+      expect(res.body).toEqual({ id: expect.any(Number), ...futureEvent(), imageUrl: null });
     });
 
     it('normalises the event code to upper case', async () => {

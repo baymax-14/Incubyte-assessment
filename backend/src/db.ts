@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS events (
   category        TEXT NOT NULL CHECK (category IN ('concert', 'conference', 'sports', 'theatre')),
   starts_at       TEXT NOT NULL, -- ISO-8601 UTC, so string order is time order
   price_cents     INTEGER NOT NULL CHECK (price_cents >= 0),
-  seats_available INTEGER NOT NULL CHECK (seats_available >= 0)
+  seats_available INTEGER NOT NULL CHECK (seats_available >= 0),
+  image_url       TEXT
 );
 
 CREATE TABLE IF NOT EXISTS bookings (
@@ -38,11 +39,18 @@ CREATE INDEX IF NOT EXISTS bookings_user ON bookings(user_id);
 CREATE INDEX IF NOT EXISTS bookings_event ON bookings(event_id);
 `;
 
+/** Brings databases created by older versions up to the current schema. */
+function migrate(db: DB) {
+  const columns = (db.prepare('PRAGMA table_info(events)').all() as { name: string }[]).map((c) => c.name);
+  if (!columns.includes('image_url')) db.exec('ALTER TABLE events ADD COLUMN image_url TEXT');
+}
+
 /** Opens (or creates) the SQLite database and makes sure the schema exists. */
 export function openDatabase(path: string): DB {
   const db = new Database(path);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }

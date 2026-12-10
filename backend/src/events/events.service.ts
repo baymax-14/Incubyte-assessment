@@ -14,6 +14,7 @@ export interface Event {
   startsAt: string;
   ticketPrice: number;
   seatsAvailable: number;
+  imageUrl: string | null;
 }
 
 // Upper bounds keep values far from integer overflow in cents and seat sums.
@@ -36,6 +37,8 @@ const eventFields = {
   category: z.enum(CATEGORIES),
   startsAt: isoDate,
   ticketPrice: price,
+  // https only, so a stored URL can't be used to run script or mix insecure content into the page
+  imageUrl: z.string().trim().max(500).pipe(z.url({ protocol: /^https$/, message: 'must be an https URL' })).nullable().optional(),
 };
 const createSchema = z.object({ ...eventFields, seatsAvailable: seatCount.min(0) });
 // Seats only change through add-seats, bookings and cancellations, so PUT rejects them (strict).
@@ -61,7 +64,7 @@ const ORDER_BY = {
 } as const;
 
 const SELECT = `SELECT id, code, name, venue, category, starts_at AS startsAt,
-  price_cents / 100.0 AS ticketPrice, seats_available AS seatsAvailable FROM events`;
+  price_cents / 100.0 AS ticketPrice, seats_available AS seatsAvailable, image_url AS imageUrl FROM events`;
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -123,10 +126,10 @@ export class EventsService {
     this.assertCodeFree(e.code);
     const { lastInsertRowid } = this.db
       .prepare(
-        `INSERT INTO events (code, name, venue, category, starts_at, price_cents, seats_available)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO events (code, name, venue, category, starts_at, price_cents, seats_available, image_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(e.code, e.name, e.venue, e.category, e.startsAt, toCents(e.ticketPrice), e.seatsAvailable);
+      .run(e.code, e.name, e.venue, e.category, e.startsAt, toCents(e.ticketPrice), e.seatsAvailable, e.imageUrl ?? null);
     return this.get(Number(lastInsertRowid));
   }
 
@@ -139,9 +142,10 @@ export class EventsService {
     const next = { ...current, ...changes };
     this.db
       .prepare(
-        `UPDATE events SET code = ?, name = ?, venue = ?, category = ?, starts_at = ?, price_cents = ? WHERE id = ?`,
+        `UPDATE events SET code = ?, name = ?, venue = ?, category = ?, starts_at = ?, price_cents = ?, image_url = ?
+         WHERE id = ?`,
       )
-      .run(next.code, next.name, next.venue, next.category, next.startsAt, toCents(next.ticketPrice), id);
+      .run(next.code, next.name, next.venue, next.category, next.startsAt, toCents(next.ticketPrice), next.imageUrl ?? null, id);
     return this.get(id);
   }
 

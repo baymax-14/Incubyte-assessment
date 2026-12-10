@@ -11,21 +11,21 @@ export interface Booking {
   bookedAt: string;
   status: 'confirmed' | 'cancelled';
   cancelledAt: string | null;
-  event: { id: number; code: string; name: string; venue: string; category: string; startsAt: string };
+  event: { id: number; code: string; name: string; venue: string; category: string; startsAt: string; imageUrl: string | null };
 }
 
 const bookSchema = z.object({ tickets: z.number().int('must be a whole number').min(1, 'must be at least 1') });
 
 const SELECT = `SELECT b.id, b.user_id AS userId, b.tickets, b.total_cents / 100.0 AS totalPrice,
   b.booked_at AS bookedAt, b.status, b.cancelled_at AS cancelledAt,
-  e.id AS eventId, e.code, e.name, e.venue, e.category, e.starts_at AS startsAt
+  e.id AS eventId, e.code, e.name, e.venue, e.category, e.starts_at AS startsAt, e.image_url AS imageUrl
   FROM bookings b JOIN events e ON e.id = b.event_id`;
 
 type Row = Omit<Booking, 'event'> & { userId: number; eventId: number } & Omit<Booking['event'], 'id'>;
 
-const toBooking = ({ userId: _u, eventId, code, name, venue, category, startsAt, ...b }: Row): Booking => ({
+const toBooking = ({ userId: _u, eventId, code, name, venue, category, startsAt, imageUrl, ...b }: Row): Booking => ({
   ...b,
-  event: { id: eventId, code, name, venue, category, startsAt },
+  event: { id: eventId, code, name, venue, category, startsAt, imageUrl },
 });
 
 export class BookingsService {
