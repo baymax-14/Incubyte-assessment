@@ -89,6 +89,16 @@ cd frontend; npm test
 
 `npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **114 backend tests** (99% statement coverage) and **55 frontend tests**, all passing.
 
+One end-to-end test drives the real app in a browser: it registers a new user, books two tickets, finds them in My bookings, cancels, and checks the seats go back on sale. It starts its own API (port 4100, fresh seeded database) and serves the production build (port 5174), so it doesn't touch your development data. The first time, install the browser:
+
+```powershell
+cd frontend; npx playwright install chromium
+```
+
+```powershell
+cd frontend; npm run e2e
+```
+
 ## API
 
 All routes except auth need `Authorization: Bearer <token>`.

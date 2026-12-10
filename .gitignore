@@ -7,3 +7,5 @@ coverage/
 data/
 # assessment brief is not part of the submission
 *.pdf
+test-results/
+playwright-report/
