@@ -1,7 +1,7 @@
 # PRD: Event Ticket Booking System
 
 Source: *TDD Kata: Event Ticket Booking System* (Incubyte assessment PDF).
-Status: Draft · Date: 2026-12-10
+Status: Implemented · Date: 2026-12-10
 
 ---
 
@@ -130,14 +130,14 @@ Tech: **HTML5, CSS3, Tailwind, React** (Vite). Responsive (mobile → desktop), 
 | Area | Choice | Why |
 |---|---|---|
 | Backend | Node.js + TypeScript + Express | Allowed option; shares language with frontend |
-| Database | PostgreSQL (SQLite acceptable for local dev) | Real DB required; transactions for BR-7 |
-| ORM / migrations | Prisma | Schema, migrations, typed queries |
+| Database | SQLite file via better-sqlite3 | Real DB with zero install for reviewers; transactions for BR-7. (Changed from PostgreSQL: none was available locally.) |
+| Data access | Plain SQL in services, schema created on startup | Small schema; no ORM codegen step. (Changed from Prisma.) |
 | Auth | JWT (HS256, expiry e.g. 1 h) + bcrypt | Spec requires token auth |
 | Validation | zod | One schema per request body/query |
-| Backend tests | Jest + Supertest against a test database | API-level + service-level tests |
+| Backend tests | Vitest + Supertest against a fresh SQLite database per test | API-level tests with an injected clock |
 | Frontend | React + Vite + Tailwind + React Router | Spec requirement |
 | Frontend tests | Vitest + React Testing Library | Component behaviour (disabled Book, cancel visibility) |
-| Layering | routes → controllers → services → repositories | SOLID; services hold business rules and are unit-testable |
+| Layering | routes → services | Services hold the business rules; routes only map HTTP |
 | Admin bootstrap | Seed script creates an admin from env vars | Avoids "register as admin" hole (see Q1) |
 
 Config via `.env` (`DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`); `.env.example` committed, real `.env` not.
@@ -178,7 +178,7 @@ Config via `.env` (`DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
 |---|---|---|
 | Q1 | How does an admin account get created? | Seeded from env vars; register always creates `user`. |
 | Q2 | Is `GET /api/events` public or protected? | Protected, as the PDF lists it under "Events (Protected)". |
-| Q3 | Deleting an event that has confirmed bookings? | Reject with `409` if it has confirmed bookings for a future event; otherwise allowed. |
+| Q3 | Deleting an event that has confirmed bookings? | Reject with `409` while any confirmed booking exists (keeps booking history); allowed once all are cancelled. |
 | Q4 | Can an admin update `seatsAvailable` directly via PUT? | No — seats change only via `add-seats`, bookings and cancellations, keeping counts consistent. |
 | Q5 | Can an event's date be moved into the past on update? | No — reject with `400`. |
 | Q6 | Is there a per-user or per-booking ticket limit? | No limit beyond seats available. |
