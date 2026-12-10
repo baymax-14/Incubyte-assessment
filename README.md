@@ -81,7 +81,7 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** (99% statement coverage) and **53 frontend tests**, all passing.
+`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **108 backend tests** (99% statement coverage) and **55 frontend tests**, all passing.
 
 ## API
 

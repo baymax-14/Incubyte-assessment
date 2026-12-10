@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router';
+import { useLayoutEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth';
 
 const link = ({ isActive }: { isActive: boolean }) =>
@@ -6,6 +7,12 @@ const link = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
+  // The router keeps the old scroll position, so start each new page at the top.
+  // Keyed on the path only: changing filters on the same page must not jump.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0); // braces: an effect must return nothing or a cleanup function
+  }, [pathname]);
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="on-dark bg-night text-white">

@@ -11,10 +11,7 @@ const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:
  * view-transition-name morph between pages. Elsewhere, or with reduced motion, it just navigates.
  */
 export function navigateWithTransition(navigate: NavigateFunction, to: string, state?: unknown) {
-  const go = () => {
-    navigate(to, { state });
-    window.scrollTo(0, 0);
-  };
+  const go = () => navigate(to, { state });
   if (!document.startViewTransition || prefersReducedMotion()) return go();
   // flushSync so the new page is in the DOM when the browser takes its "after" snapshot
   document.startViewTransition(() => flushSync(go));

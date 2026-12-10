@@ -24,10 +24,13 @@ export function EventsPage() {
   const query = toSearchParams(filters);
   const filtered = Object.keys(query).length > 0;
 
-  // The hero always features the soonest bookable event, whatever the filters.
+  // All upcoming events: the list when unfiltered, and the hero's "Next up" pick either way.
   const all = useLoad(api.listEvents, []);
-  const results = useLoad(() => (filtered ? api.searchEvents(query) : api.listEvents()), [JSON.stringify(query)]);
-  const events = filtered ? results.data : (results.data ?? all.data);
+  // Only searched when filters are set, so the unfiltered page asks for the list once.
+  const results = useLoad(() => (filtered ? api.searchEvents(query) : Promise.resolve(null)), [JSON.stringify(query)]);
+  const list = filtered ? results : all;
+  // a failed request keeps its last data; don't show it as the answer to the new filters
+  const events = list.error ? null : list.data;
   const featured = all.data?.find((e) => !bookingBlocker(e)) ?? null;
 
   const [booking, setBooking] = useState<Event | null>(null);
@@ -109,13 +112,14 @@ export function EventsPage() {
           )}
         </div>
 
-        {results.error && (
-          <div className="mt-8">
-            <Notice>{results.error}</Notice>
+        {list.error ? (
+          <div className="mt-8 grid justify-items-start gap-4">
+            <Notice>{list.error}</Notice>
+            <button type="button" className="btn-outline" disabled={list.loading} onClick={list.reload}>
+              {list.loading ? 'Trying again…' : 'Try again'}
+            </button>
           </div>
-        )}
-
-        {!events ? (
+        ) : !events ? (
           <div className="mt-10 grid gap-10 lg:grid-cols-2">
             {Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)}
           </div>
@@ -138,7 +142,7 @@ export function EventsPage() {
               {events.length} event{events.length === 1 ? '' : 's'}
             </p>
             {/* keyed on the result set, so a new set of results fades in rather than swapping */}
-            <div key={events.map((e) => e.id).join()} className={`animate-fade-in mt-6 grid gap-x-10 gap-y-12 lg:grid-cols-2 ${results.loading ? 'opacity-60' : ''}`}>
+            <div key={events.map((e) => e.id).join()} className={`animate-fade-in mt-6 grid gap-x-10 gap-y-12 lg:grid-cols-2 ${list.loading ? 'opacity-60' : ''}`}>
               {events.map((event) => (
                 <EventCard key={event.id} event={event} onBook={setBooking} />
               ))}
@@ -163,7 +167,9 @@ function Hero({ featured, filters, onSearch, onFeaturedStarted }: HeroProps) {
   const [q, setQ] = useState(filters.q ?? '');
   const [category, setCategory] = useState(filters.category ?? '');
   // follow the category chips without remounting, so unsent search text survives
-  useEffect(() => setCategory(filters.category ?? ''), [filters.category]);
+  useEffect(() => {
+    setCategory(filters.category ?? '');
+  }, [filters.category]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
