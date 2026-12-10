@@ -20,7 +20,9 @@ export const tokenStore = {
 
 /** Called when the server rejects our token, so the app can log out. */
 let onUnauthorized = () => {};
-export const setUnauthorizedHandler = (fn: () => void) => (onUnauthorized = fn);
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn;
+}
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const token = tokenStore.get();

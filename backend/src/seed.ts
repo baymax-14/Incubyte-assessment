@@ -21,8 +21,8 @@ if (!hasEvents) {
   const events = new EventsService(db, () => new Date());
   const inDays = (days: number, hour: number) => {
     const d = new Date();
-    d.setUTCDate(d.getUTCDate() + days);
-    d.setUTCHours(hour, 0, 0, 0);
+    d.setDate(d.getDate() + days);
+    d.setHours(hour, 0, 0, 0); // local time of whoever runs the seed
     return d.toISOString();
   };
   const demo = [

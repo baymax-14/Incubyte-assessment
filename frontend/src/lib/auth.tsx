@@ -32,7 +32,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => save(null), [save]);
-  useEffect(() => setUnauthorizedHandler(logout), [logout]);
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+  }, [logout]);
 
   const value = useMemo<AuthState>(
     () => ({
