@@ -53,8 +53,8 @@ export function EventImage({
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
     return (
-      <div className={`flex items-end bg-night p-4 ${className}`} role={alt ? 'img' : undefined} aria-label={alt || undefined}>
-        <span className="headline text-3xl text-white/25">{CATEGORY_LABEL[category]}</span>
+      <div className={`@container flex items-end overflow-hidden bg-night p-[6%] ${className}`} role={alt ? 'img' : undefined} aria-label={alt || undefined}>
+        <span className="headline text-[clamp(0.5rem,14cqw,2rem)] text-white/25">{CATEGORY_LABEL[category]}</span>
       </div>
     );
   }

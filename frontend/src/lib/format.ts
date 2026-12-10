@@ -10,16 +10,6 @@ export const formatDate = (iso: string) => {
 
 export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
-export const dateParts = (iso: string) => {
-  const d = new Date(iso);
-  return {
-    day: String(d.getDate()),
-    month: d.toLocaleDateString(undefined, { month: 'short' }),
-    weekday: d.toLocaleDateString(undefined, { weekday: 'long' }),
-    time: formatTime(iso),
-  };
-};
-
 /** "3d 4h 12m" style countdown; seconds only in the final hour. */
 export function countdown(iso: string, now = new Date()) {
   let s = Math.max(0, Math.floor((new Date(iso).getTime() - now.getTime()) / 1000));

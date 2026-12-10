@@ -48,7 +48,6 @@ export function EventDetailPage() {
             <div className="grid gap-5 lg:col-span-7">
               <div className="flex flex-wrap gap-1.5">
                 <span className="pill border-white/25 text-night-muted">{categoryLabel(event.category)}</span>
-                <span className="pill border-white/25 text-night-muted">{event.venue}</span>
               </div>
               <h1 className="headline text-5xl text-balance md:text-7xl">{event.name}</h1>
               <div className="flex flex-wrap items-center gap-6">
@@ -86,7 +85,7 @@ export function EventDetailPage() {
           <p className="text-sm text-muted">Event code {event.code}</p>
         </div>
 
-        <aside className="rounded-lg border border-outline bg-surface p-6 lg:sticky lg:top-6 lg:col-span-5" aria-labelledby="your-tickets">
+        <aside className="order-first rounded-lg border border-outline bg-surface p-6 lg:sticky lg:top-6 lg:order-none lg:col-span-5" aria-labelledby="your-tickets">
           <h2 id="your-tickets" className="headline mb-5 text-3xl">
             {booking ? "You're going" : 'Your tickets'}
           </h2>
@@ -109,7 +108,7 @@ export function EventDetailPage() {
 
 function Info({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-1.5 border-t border-ink pt-3">
+    <div className="grid content-start gap-1.5 border-t border-ink pt-3">
       <h3 className="headline text-xl">{title}</h3>
       <p className="text-muted">{children}</p>
     </div>

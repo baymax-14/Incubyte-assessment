@@ -45,7 +45,8 @@ export function EventsPage() {
 
   return (
     <>
-      <Hero featured={featured} filters={filters} onSearch={update} />
+      {/* keyed so the search box follows the URL, e.g. after Clear filters */}
+      <Hero key={`${filters.q ?? ''}|${filters.category ?? ''}`} featured={featured} filters={filters} onSearch={update} />
 
       <Container className="py-14 md:py-20">
         <div className="flex flex-col gap-6 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
@@ -113,13 +114,20 @@ export function EventsPage() {
         )}
 
         {!events ? (
-          <div className="mt-10 grid gap-10 md:grid-cols-2">
+          <div className="mt-10 grid gap-10 lg:grid-cols-2">
             {Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)}
           </div>
         ) : events.length === 0 ? (
           <div className="mt-10">
             <EmptyState title={filtered ? 'No events match' : 'Nothing on yet'}>
               {filtered ? 'Try another date range, category or price.' : 'New events will show up here.'}
+              {filtered && (
+                <div className="mt-4">
+                  <button type="button" className="btn-outline" onClick={() => setSearchParams({})}>
+                    Clear filters
+                  </button>
+                </div>
+              )}
             </EmptyState>
           </div>
         ) : (
@@ -127,7 +135,7 @@ export function EventsPage() {
             <p className="mt-6 text-sm text-muted" aria-live="polite">
               {events.length} event{events.length === 1 ? '' : 's'}
             </p>
-            <div className={`mt-6 grid gap-x-12 gap-y-12 md:grid-cols-2 ${results.loading ? 'opacity-60' : ''}`}>
+            <div className={`mt-6 grid gap-x-10 gap-y-12 lg:grid-cols-2 ${results.loading ? 'opacity-60' : ''}`}>
               {events.map((event) => (
                 <EventCard key={event.id} event={event} onBook={setBooking} />
               ))}

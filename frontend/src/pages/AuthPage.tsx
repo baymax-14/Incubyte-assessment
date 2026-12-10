@@ -27,8 +27,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="grid min-h-dvh bg-paper lg:grid-cols-[1.1fr_1fr]">
-      <section className="on-dark relative isolate hidden overflow-hidden bg-night p-12 text-white lg:flex lg:flex-col lg:justify-between">
+    <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-paper lg:grid-cols-[1.1fr_1fr] lg:grid-rows-none">
+      <section className="on-dark relative isolate flex h-40 flex-col justify-between overflow-hidden bg-night p-4 text-white sm:px-8 lg:h-auto lg:p-12">
         <img
           src="https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1600&q=70"
           alt=""
@@ -39,20 +39,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <Logo />
           <span className="headline text-2xl">Stub</span>
         </div>
-        <div>
-          <h1 className="headline max-w-xl text-7xl text-balance xl:text-8xl">Your next night out starts here</h1>
+        <div className="hidden lg:block">
+          <p className="headline max-w-xl text-7xl text-balance xl:text-8xl">Your next night out starts here</p>
           <p className="mt-4 max-w-sm text-night-muted">Concerts, conferences, matches and plays. Find one, pick your tickets, done.</p>
         </div>
       </section>
 
-      <section className="flex items-center justify-center px-4 py-12 sm:px-8">
+      <section className="flex justify-center px-4 py-10 sm:px-8 lg:items-center lg:py-12">
         <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2 lg:hidden">
-            <Logo />
-            <span className="headline text-2xl">Stub</span>
-          </div>
-          <h2 className="headline text-5xl">{isLogin ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="headline text-5xl">{isLogin ? 'Welcome back' : 'Create your account'}</h1>
+          <p className="mt-3 text-sm text-muted">
             {isLogin ? 'Log in to book tickets.' : 'It takes ten seconds.'}
           </p>
 
@@ -76,13 +72,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 required
                 minLength={isLogin ? undefined : 8}
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
+                aria-describedby={isLogin ? undefined : 'password-hint'}
                 className="field"
               />
-              {!isLogin && <p className="mt-1 text-xs text-muted">At least 8 characters.</p>}
+              {!isLogin && <p id="password-hint" className="mt-1 text-xs text-muted">At least 8 characters.</p>}
             </div>
             {error && <Notice>{error}</Notice>}
             <button type="submit" className="btn-primary mt-2 py-3" disabled={busy}>
-              {busy ? 'Please wait…' : isLogin ? 'Log in' : 'Create account'}
+              {busy ? (isLogin ? 'Logging in…' : 'Creating account…') : isLogin ? 'Log in' : 'Create account'}
             </button>
           </form>
 

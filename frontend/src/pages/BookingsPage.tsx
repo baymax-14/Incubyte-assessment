@@ -77,9 +77,11 @@ export function BookingsPage() {
             {(['upcoming', 'past', 'cancelled'] as const).map((t) => (
               <button
                 key={t}
+                id={`tab-${t}`}
                 type="button"
                 role="tab"
                 aria-selected={tab === t}
+                aria-controls="bookings-panel"
                 onClick={() => setTab(t)}
                 className={`-mb-px border-b-2 pb-2 text-sm font-semibold capitalize transition-colors ${
                   tab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
@@ -93,11 +95,11 @@ export function BookingsPage() {
           {shown.length === 0 ? (
             <EmptyState title={EMPTY[tab]} />
           ) : (
-            <ul className="divide-y divide-line" role="tabpanel">
+            <ul id="bookings-panel" className="divide-y divide-line" role="tabpanel" aria-labelledby={`tab-${tab}`}>
               {shown.map((b) => {
                 const status = STATUS[tabOf(b)];
                 return (
-                  <li key={b.id} className={`grid gap-4 py-6 sm:grid-cols-[auto_7rem_1fr_auto] sm:items-center ${tabOf(b) === 'cancelled' ? 'opacity-60' : ''}`}>
+                  <li key={b.id} className={`grid grid-cols-[auto_1fr] gap-4 py-6 sm:grid-cols-[auto_7rem_1fr_auto] sm:items-center ${tabOf(b) === 'cancelled' ? 'opacity-60' : ''}`}>
                     <DateBlock iso={b.event.startsAt} />
                     <EventImage src={b.event.imageUrl} category={b.event.category} className="hidden h-24 w-28 rounded-md sm:block" />
                     <div className="min-w-0">
@@ -118,7 +120,7 @@ export function BookingsPage() {
                         {b.cancelledAt && `, cancelled ${formatDate(b.cancelledAt)}`}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+                    <div className="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:flex-col sm:items-end">
                       <div className="sm:text-right">
                         <div className="font-display text-2xl tabular-nums">{formatPrice(b.totalPrice)}</div>
                         <div className="text-xs text-muted">
@@ -128,7 +130,7 @@ export function BookingsPage() {
                       {canCancel(b) && (
                         <div className="flex gap-2">
                           <button type="button" className="btn-outline py-1.5" onClick={() => downloadIcs(b)} aria-label={`Add ${b.event.name} to calendar`}>
-                            Calendar
+                            Add to calendar
                           </button>
                           <button type="button" className="btn-danger py-1.5" onClick={() => (setCancelError(null), setToCancel(b))}>
                             Cancel

@@ -47,7 +47,7 @@ export function TicketPicker({ event, onBooked }: Props) {
             disabled={!!blocker || tickets <= 1}
             onClick={() => setTickets(tickets - 1)}
           >
-            −
+            <StepIcon />
           </button>
           <input
             id={`tickets-${event.id}`}
@@ -68,7 +68,7 @@ export function TicketPicker({ event, onBooked }: Props) {
             disabled={!!blocker || tickets >= max}
             onClick={() => setTickets(tickets + 1)}
           >
-            +
+            <StepIcon plus />
           </button>
           <span className="text-sm text-muted">{blocker ?? `${max} available`}</span>
         </div>
@@ -90,5 +90,13 @@ export function TicketPicker({ event, onBooked }: Props) {
       </button>
       <p className="text-center text-xs text-muted">You can cancel from My bookings any time before the event starts.</p>
     </form>
+  );
+}
+
+function StepIcon({ plus = false }: { plus?: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden>
+      <path d={plus ? 'M3 8h10M8 3v10' : 'M3 8h10'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   );
 }

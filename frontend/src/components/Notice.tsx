@@ -18,7 +18,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 
 export function CardSkeleton() {
   return (
-    <div className="grid grid-cols-[8.5rem_1fr] gap-4 sm:grid-cols-[13rem_1fr]" aria-hidden>
+    <div className="grid grid-cols-[8.5rem_1fr] gap-4 sm:grid-cols-[13rem_1fr] lg:grid-cols-[10rem_1fr] xl:grid-cols-[13rem_1fr]" aria-hidden>
       <div className="aspect-[4/5] animate-pulse rounded-md bg-surface-2" />
       <div className="grid content-start gap-3 pt-1">
         <div className="h-8 w-3/4 animate-pulse rounded bg-surface-2" />

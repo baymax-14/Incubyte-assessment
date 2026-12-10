@@ -28,6 +28,13 @@
   body {
     @apply bg-paper text-ink font-sans antialiased;
   }
+  ::selection {
+    @apply bg-ink text-white;
+  }
+  html {
+    accent-color: var(--color-ink);
+    caret-color: var(--color-ink);
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ink;
   }

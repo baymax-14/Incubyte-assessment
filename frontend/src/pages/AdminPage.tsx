@@ -63,7 +63,7 @@ export function AdminPage() {
                 <th scope="col" className="px-4 py-3 font-semibold">When</th>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">Price</th>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">Sold</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">Seats left</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold whitespace-nowrap">Seats left</th>
                 <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>

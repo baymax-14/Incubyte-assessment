@@ -16,7 +16,7 @@ export function EventCard({ event, onBook }: Props) {
   const href = `/events/${event.id}`;
 
   return (
-    <article className="grid grid-cols-[8.5rem_1fr] gap-4 sm:grid-cols-[13rem_1fr] sm:gap-5">
+    <article className="grid grid-cols-[8.5rem_1fr] gap-4 sm:grid-cols-[13rem_1fr] sm:gap-5 lg:grid-cols-[10rem_1fr] xl:grid-cols-[13rem_1fr]">
       <Link to={href} tabIndex={-1} aria-hidden className="group block overflow-hidden rounded-md">
         <EventImage
           src={event.imageUrl}
