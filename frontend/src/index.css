@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f5efe3;
+  --color-card: #fffaf1;
+  --color-ink: #1d1a16;
+  --color-muted: #6e665a;
+  --color-line: #ddd2bf;
+  --color-accent: #df4a2b;
+  --color-accent-dark: #b83a20;
+  --color-ok: #2f7a4f;
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+  dialog::backdrop {
+    background: rgb(29 26 22 / 0.45);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition
+      disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-paper hover:bg-accent disabled:hover:bg-ink;
+  }
+  .btn-accent {
+    @apply btn bg-accent text-white hover:bg-accent-dark disabled:hover:bg-accent;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-card hover:border-ink;
+  }
+  .btn-danger {
+    @apply btn border border-accent/40 text-accent-dark hover:bg-accent hover:text-white;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-card px-3 py-2 text-sm placeholder:text-muted/70 focus:border-ink focus:outline-none;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+  /* Perforated tear line between a ticket's body and its stub */
+  .perforation {
+    background-image: radial-gradient(circle, var(--color-line) 1.5px, transparent 2px);
+    background-size: 8px 8px;
+    background-repeat: repeat-y;
+    background-position: center;
+  }
+}
