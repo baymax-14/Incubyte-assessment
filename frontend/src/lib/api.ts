@@ -1,4 +1,4 @@
-import type { Booking, Event, User } from './types';
+import type { Booking, Event, Stats, User } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL ?? '') + '/api';
 const TOKEN_KEY = 'stub.token';
@@ -49,7 +49,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export type EventInput = Omit<Event, 'id'>;
-export type SearchParams = Partial<Record<'name' | 'venue' | 'category' | 'from' | 'to' | 'minPrice' | 'maxPrice', string>>;
+export type SearchParams = Partial<Record<'name' | 'venue' | 'category' | 'from' | 'to' | 'minPrice' | 'maxPrice' | 'sort', string>>;
 
 export const api = {
   register: (body: { name: string; email: string; password: string }) =>
@@ -57,6 +57,8 @@ export const api = {
   login: (body: { email: string; password: string }) => request<{ user: User; token: string }>('POST', '/auth/login', body),
 
   listEvents: () => request<Event[]>('GET', '/events'),
+  getEvent: (id: number) => request<Event>('GET', `/events/${id}`),
+  stats: () => request<Stats>('GET', '/events/stats'),
   searchEvents: (params: SearchParams) => request<Event[]>('GET', `/events/search?${new URLSearchParams(params)}`),
   createEvent: (body: EventInput) => request<Event>('POST', '/events', body),
   updateEvent: (id: number, body: Partial<Omit<EventInput, 'seatsAvailable'>>) => request<Event>('PUT', `/events/${id}`, body),

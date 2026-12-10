@@ -2,18 +2,19 @@ import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../lib/auth';
 
 const link = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`;
+  `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${isActive ? 'bg-white/12 text-white' : 'text-night-muted hover:text-white'}`;
 
 export function Layout() {
   const { user, logout } = useAuth();
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-            <Logo /> Stub
+    <div className="flex min-h-dvh flex-col">
+      <header className="on-dark bg-night text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 md:px-12">
+          <NavLink to="/" aria-label="Stub home" className="flex items-center gap-2">
+            <Logo />
+            <span className="headline text-2xl">Stub</span>
           </NavLink>
-          <nav className="order-last flex w-full gap-1 sm:order-none sm:w-auto" aria-label="Main">
+          <nav className="order-last -mx-3 flex w-full gap-1 sm:order-none sm:mx-0 sm:w-auto" aria-label="Main">
             <NavLink to="/" end className={link}>
               Events
             </NavLink>
@@ -27,28 +28,50 @@ export function Layout() {
             )}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden text-muted md:inline">
+            <span className="hidden text-night-muted md:inline">
               {user?.name}
-              {user?.role === 'admin' && <span className="ml-1.5 font-mono text-[10px] text-accent uppercase">admin</span>}
+              {user?.role === 'admin' && ' (admin)'}
             </span>
-            <button type="button" className="btn-ghost py-1.5" onClick={logout}>
+            <button type="button" className="btn-light py-1.5" onClick={logout}>
               Log out
             </button>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="flex-1">
         <Outlet />
       </main>
+      <footer className="on-dark bg-night text-night-muted">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-10 text-sm sm:flex-row sm:items-center sm:justify-between md:px-12">
+          <div className="flex items-center gap-2 text-white">
+            <Logo />
+            <span className="headline text-xl">Stub</span>
+          </div>
+          <nav className="flex gap-5" aria-label="Footer">
+            <NavLink to="/" className="hover:text-white">Events</NavLink>
+            <NavLink to="/bookings" className="hover:text-white">My bookings</NavLink>
+          </nav>
+          <p>Tickets for concerts, conferences, sport and theatre.</p>
+        </div>
+      </footer>
     </div>
   );
 }
 
-export function Logo({ className = 'h-7 w-7' }: { className?: string }) {
+/** A ticket with notched sides and a tear line: our own mark. */
+export function Logo({ className = 'h-6 w-8' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <path d="M4 8a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4a4 4 0 0 0 0 8v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4a4 4 0 0 0 0-8z" fill="var(--color-accent)" />
-      <path d="M20 9v14" stroke="var(--color-paper)" strokeWidth="2" strokeDasharray="2 2.5" />
+    <svg viewBox="0 0 32 24" className={className} aria-hidden>
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M3 3h26a1 1 0 0 1 1 1v5a3 3 0 0 0 0 6v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a3 3 0 0 0 0-6V4a1 1 0 0 1 1-1Zm18 3v2h1.6V6H21Zm0 5v2h1.6v-2H21Zm0 5v2h1.6v-2H21Z"
+      />
     </svg>
   );
+}
+
+/** Page section wrapper with the standard width and gutters. */
+export function Container({ className = '', children }: { className?: string; children: React.ReactNode }) {
+  return <div className={`mx-auto max-w-7xl px-4 md:px-12 ${className}`}>{children}</div>;
 }

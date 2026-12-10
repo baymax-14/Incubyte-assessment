@@ -27,6 +27,7 @@ describe('route guards', () => {
     vi.restoreAllMocks();
     vi.spyOn(api, 'listEvents').mockResolvedValue([]);
     vi.spyOn(api, 'myBookings').mockResolvedValue([]);
+    vi.spyOn(api, 'stats').mockResolvedValue({ upcomingEvents: 0, confirmedBookings: 0, ticketsSold: 0, revenue: 0, soldByEvent: {} });
   });
 
   it.each(['/', '/bookings', '/admin'])('sends a guest at %s to the login page', async (path) => {
@@ -37,7 +38,7 @@ describe('route guards', () => {
   it('keeps a regular user out of the admin page and hides its link', async () => {
     login('user');
     renderAt('/admin');
-    expect(await screen.findByRole('heading', { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: "What's happening live?" })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
   });
 
@@ -51,6 +52,6 @@ describe('route guards', () => {
   it('sends a logged-in user away from the login page', async () => {
     login('user');
     renderAt('/login');
-    expect(await screen.findByRole('heading', { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: "What's happening live?" })).toBeInTheDocument();
   });
 });

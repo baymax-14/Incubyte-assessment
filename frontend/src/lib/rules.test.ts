@@ -5,7 +5,7 @@ import type { Booking, Event } from './types';
 const now = new Date('2027-01-01T10:00:00.000Z');
 const event: Event = {
   id: 1, code: 'A', name: 'A', venue: 'V', category: 'concert',
-  startsAt: '2027-02-01T10:00:00.000Z', ticketPrice: 10, seatsAvailable: 5,
+  startsAt: '2027-02-01T10:00:00.000Z', ticketPrice: 10, seatsAvailable: 5, imageUrl: null,
 };
 const booking: Booking = {
   id: 1, tickets: 1, totalPrice: 10, bookedAt: now.toISOString(), status: 'confirmed', cancelledAt: null, event,

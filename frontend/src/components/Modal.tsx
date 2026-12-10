@@ -21,10 +21,10 @@ export function Modal({ title, onClose, children }: Props) {
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="modal-title"
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl"
+      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-lg border border-outline bg-surface p-0 text-ink shadow-2xl"
     >
       <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-        <h2 id="modal-title" className="text-lg font-bold">
+        <h2 id="modal-title" className="headline text-2xl">
           {title}
         </h2>
         <button type="button" onClick={onClose} className="-mr-2 rounded-full p-1 text-muted hover:text-ink" aria-label="Close">

@@ -3,6 +3,7 @@ import { useAuth } from './lib/auth';
 import { Layout } from './components/Layout';
 import { AuthPage } from './pages/AuthPage';
 import { EventsPage } from './pages/EventsPage';
+import { EventDetailPage } from './pages/EventDetailPage';
 import { BookingsPage } from './pages/BookingsPage';
 import { AdminPage } from './pages/AdminPage';
 
@@ -27,6 +28,7 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<EventsPage />} />
+          <Route path="events/:id" element={<EventDetailPage />} />
           <Route path="bookings" element={<BookingsPage />} />
           <Route element={<RequireAuth admin />}>
             <Route path="admin" element={<AdminPage />} />

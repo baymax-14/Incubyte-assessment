@@ -6,7 +6,7 @@ import { BookingsPage } from './BookingsPage';
 import { api, ApiError } from '../lib/api';
 import type { Booking } from '../lib/types';
 
-const event = { id: 1, code: 'E1', venue: 'Hall', category: 'concert' as const };
+const event = { id: 1, code: 'E1', venue: 'Hall', category: 'concert' as const, imageUrl: null };
 const booking = (id: number, name: string, overrides: Partial<Booking> = {}, startsAt = '2099-01-01T10:00:00.000Z'): Booking => ({
   id,
   tickets: 2,
@@ -38,18 +38,28 @@ async function renderPage(bookings: Booking[]) {
 describe('BookingsPage', () => {
   beforeEach(() => vi.restoreAllMocks());
 
-  it('shows Cancel only on confirmed bookings for events that have not started', async () => {
+  it('sorts bookings into Upcoming, Past and Cancelled tabs with counts', async () => {
     await renderPage([upcoming, cancelled, past]);
-    expect(within(row('Upcoming Show')).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-    expect(within(row('Cancelled Show')).queryByRole('button', { name: 'Cancel' })).toBeNull();
-    expect(within(row('Past Show')).queryByRole('button', { name: 'Cancel' })).toBeNull();
+    const user = userEvent.setup();
+    expect(screen.getByRole('tab', { name: 'upcoming (1)' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(row('Upcoming Show')).getByText('Confirmed')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Past Show' })).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: 'past (1)' }));
+    expect(within(row('Past Show')).getByText('Past')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'cancelled (1)' }));
+    expect(within(row('Cancelled Show')).getByText('Cancelled')).toBeInTheDocument();
   });
 
-  it('labels each booking with its status', async () => {
+  it('shows Cancel only on confirmed bookings for events that have not started', async () => {
     await renderPage([upcoming, cancelled, past]);
-    expect(within(row('Upcoming Show')).getByText('Confirmed')).toBeInTheDocument();
-    expect(within(row('Cancelled Show')).getByText('Cancelled')).toBeInTheDocument();
-    expect(within(row('Past Show')).getByText('Past')).toBeInTheDocument();
+    const user = userEvent.setup();
+    expect(within(row('Upcoming Show')).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'past (1)' }));
+    expect(within(row('Past Show')).queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'cancelled (1)' }));
+    expect(within(row('Cancelled Show')).queryByRole('button', { name: 'Cancel' })).toBeNull();
   });
 
   it('cancels after confirmation and updates the row', async () => {
@@ -62,7 +72,10 @@ describe('BookingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel booking', hidden: true }));
 
     expect(cancel).toHaveBeenCalledWith(1);
-    expect(await within(row('Upcoming Show')).findByText('Cancelled')).toBeInTheDocument();
+    // it moves to the Cancelled tab
+    expect(await screen.findByRole('tab', { name: 'cancelled (1)' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'cancelled (1)' }));
+    expect(within(row('Upcoming Show')).getByText('Cancelled')).toBeInTheDocument();
     expect(within(row('Upcoming Show')).queryByRole('button', { name: 'Cancel' })).toBeNull();
   });
 

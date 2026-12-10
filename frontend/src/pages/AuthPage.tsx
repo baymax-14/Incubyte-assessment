@@ -27,32 +27,31 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-ink p-12 text-paper lg:flex lg:flex-col lg:justify-between">
-        <div className="flex items-center gap-2 text-lg font-extrabold">
-          <Logo /> Stub
+    <div className="grid min-h-dvh bg-paper lg:grid-cols-[1.1fr_1fr]">
+      <section className="on-dark relative isolate hidden overflow-hidden bg-night p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <img
+          src="https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1600&q=70"
+          alt=""
+          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/40 to-night/10" />
+        <div className="flex items-center gap-2">
+          <Logo />
+          <span className="headline text-2xl">Stub</span>
         </div>
-        <h1 className="max-w-lg text-6xl leading-[0.95] font-extrabold tracking-tight text-balance xl:text-7xl">
-          Your seat is <span className="text-accent">waiting.</span>
-        </h1>
-        <p className="max-w-sm text-paper/60">Concerts, conferences, matches and plays. Find one, pick your tickets, done.</p>
-        <div aria-hidden className="pointer-events-none absolute -right-16 top-24 flex rotate-[-8deg] flex-col gap-4 opacity-90">
-          {['CONCERT', 'SPORTS', 'THEATRE'].map((t, i) => (
-            <div key={t} className="flex h-20 w-72 overflow-hidden rounded-xl bg-paper text-ink" style={{ marginLeft: i * 36 }}>
-              <div className="flex flex-1 items-center px-5 font-mono text-sm tracking-[0.3em]">{t}</div>
-              <div className="perforation w-3" />
-              <div className="flex w-20 items-center justify-center bg-accent font-extrabold text-white">ADMIT</div>
-            </div>
-          ))}
+        <div>
+          <h1 className="headline max-w-xl text-7xl text-balance xl:text-8xl">Your next night out starts here</h1>
+          <p className="mt-4 max-w-sm text-night-muted">Concerts, conferences, matches and plays. Find one, pick your tickets, done.</p>
         </div>
       </section>
 
       <section className="flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2 text-lg font-extrabold lg:hidden">
-            <Logo /> Stub
+          <div className="mb-8 flex items-center gap-2 lg:hidden">
+            <Logo />
+            <span className="headline text-2xl">Stub</span>
           </div>
-          <h2 className="text-3xl font-extrabold tracking-tight">{isLogin ? 'Welcome back' : 'Create your account'}</h2>
+          <h2 className="headline text-5xl">{isLogin ? 'Welcome back' : 'Create your account'}</h2>
           <p className="mt-1 text-sm text-muted">
             {isLogin ? 'Log in to book tickets.' : 'It takes ten seconds.'}
           </p>
@@ -82,14 +81,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               {!isLogin && <p className="mt-1 text-xs text-muted">At least 8 characters.</p>}
             </div>
             {error && <Notice>{error}</Notice>}
-            <button type="submit" className="btn-accent mt-2 py-2.5" disabled={busy}>
+            <button type="submit" className="btn-primary mt-2 py-3" disabled={busy}>
               {busy ? 'Please wait…' : isLogin ? 'Log in' : 'Create account'}
             </button>
           </form>
 
           <p className="mt-6 text-sm text-muted">
             {isLogin ? 'New here? ' : 'Already have an account? '}
-            <Link to={isLogin ? '/register' : '/login'} className="font-semibold text-ink underline underline-offset-4 hover:text-accent">
+            <Link to={isLogin ? '/register' : '/login'} className="font-semibold text-ink underline underline-offset-4">
               {isLogin ? 'Create an account' : 'Log in'}
             </Link>
           </p>

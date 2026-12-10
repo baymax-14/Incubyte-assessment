@@ -18,6 +18,7 @@ export interface Event {
   startsAt: string;
   ticketPrice: number;
   seatsAvailable: number;
+  imageUrl: string | null;
 }
 
 export interface Booking {
@@ -27,5 +28,13 @@ export interface Booking {
   bookedAt: string;
   status: 'confirmed' | 'cancelled';
   cancelledAt: string | null;
-  event: Pick<Event, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt'>;
+  event: Pick<Event, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt' | 'imageUrl'>;
+}
+
+export interface Stats {
+  upcomingEvents: number;
+  confirmedBookings: number;
+  ticketsSold: number;
+  revenue: number;
+  soldByEvent: Record<string, number>;
 }

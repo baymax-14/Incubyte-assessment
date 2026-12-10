@@ -1,73 +1,268 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router';
-import { api, type SearchParams } from '../lib/api';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
-import type { Event } from '../lib/types';
+import { countdown } from '../lib/format';
+import { bookingBlocker } from '../lib/rules';
+import { toSearchParams, type FilterState } from '../lib/filters';
+import { CATEGORIES, type Event } from '../lib/types';
 import { EventCard } from '../components/EventCard';
 import { BookDialog } from '../components/BookDialog';
-import { EMPTY_FILTERS, Filters, type FilterValues } from '../components/Filters';
+import { Container } from '../components/Layout';
+import { ArrowIcon, EventImage, categoryLabel } from '../components/ui';
 import { CardSkeleton, EmptyState, Notice } from '../components/Notice';
 
-/** Turns the UI's filter fields into API search params; date inputs cover whole local days. */
-function toSearchParams(f: FilterValues): SearchParams {
-  const params: SearchParams = {};
-  if (f.q) params.name = f.q;
-  if (f.venue) params.venue = f.venue;
-  if (f.category) params.category = f.category;
-  if (f.from) params.from = new Date(`${f.from}T00:00:00`).toISOString();
-  if (f.to) params.to = new Date(`${f.to}T23:59:59.999`).toISOString();
-  if (f.minPrice) params.minPrice = f.minPrice;
-  if (f.maxPrice) params.maxPrice = f.maxPrice;
-  return params;
-}
+const WHEN_TABS = [
+  { value: '', label: 'All' },
+  { value: 'weekend', label: 'This weekend' },
+  { value: 'month', label: 'This month' },
+];
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const filters: FilterValues = { ...EMPTY_FILTERS, ...Object.fromEntries(searchParams) };
+  const filters = Object.fromEntries(searchParams) as FilterState;
   const query = toSearchParams(filters);
-  const key = JSON.stringify(query);
   const filtered = Object.keys(query).length > 0;
 
-  const { data: events, error, loading, reload } = useLoad(() => (filtered ? api.searchEvents(query) : api.listEvents()), [key]);
+  // The hero always features the soonest bookable event, whatever the filters.
+  const all = useLoad(api.listEvents, []);
+  const results = useLoad(() => (filtered ? api.searchEvents(query) : api.listEvents()), [JSON.stringify(query)]);
+  const events = filtered ? results.data : (results.data ?? all.data);
+  const featured = all.data?.find((e) => !bookingBlocker(e)) ?? null;
+
   const [booking, setBooking] = useState<Event | null>(null);
 
-  function applyFilters(next: FilterValues) {
-    setSearchParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)));
+  /** Updates URL filters; empty values are dropped so URLs stay short. */
+  function update(changes: FilterState) {
+    const next = { ...filters, ...changes };
+    setSearchParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)) as Record<string, string>);
+  }
+
+  const reloadAll = () => {
+    all.reload();
+    results.reload();
+  };
+
+  return (
+    <>
+      <Hero featured={featured} filters={filters} onSearch={update} />
+
+      <Container className="py-14 md:py-20">
+        <div className="flex flex-col gap-6 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
+          <h2 id="upcoming" className="headline text-5xl md:text-6xl">
+            Upcoming events
+          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <label htmlFor="sort" className="text-sm text-muted">
+              Sort
+            </label>
+            <select id="sort" value={filters.sort ?? 'date'} onChange={(e) => update({ sort: e.target.value })} className="field w-auto py-1.5">
+              <option value="date">Soonest first</option>
+              <option value="price_asc">Price: low to high</option>
+              <option value="price_desc">Price: high to low</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex gap-5" role="group" aria-label="When">
+            {WHEN_TABS.map((tab) => {
+              const active = (filters.when ?? '') === tab.value && !filters.from && !filters.to;
+              return (
+                <button
+                  key={tab.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => update({ when: tab.value, from: '', to: '' })}
+                  className={`border-b-2 pb-1 text-sm font-semibold transition-colors ${
+                    active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={filters.category === c}
+                onClick={() => update({ category: filters.category === c ? '' : c })}
+                className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+                  filters.category === c ? 'border-ink bg-ink text-white' : 'border-outline text-ink hover:border-ink'
+                }`}
+              >
+                {categoryLabel(c)}
+              </button>
+            ))}
+          </div>
+          <MoreFilters key={searchParams.toString()} filters={filters} onApply={update} />
+          {filtered && (
+            <button type="button" className="text-sm font-semibold underline underline-offset-4" onClick={() => setSearchParams({})}>
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {results.error && (
+          <div className="mt-8">
+            <Notice>{results.error}</Notice>
+          </div>
+        )}
+
+        {!events ? (
+          <div className="mt-10 grid gap-10 md:grid-cols-2">
+            {Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)}
+          </div>
+        ) : events.length === 0 ? (
+          <div className="mt-10">
+            <EmptyState title={filtered ? 'No events match' : 'Nothing on yet'}>
+              {filtered ? 'Try another date range, category or price.' : 'New events will show up here.'}
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            <p className="mt-6 text-sm text-muted" aria-live="polite">
+              {events.length} event{events.length === 1 ? '' : 's'}
+            </p>
+            <div className={`mt-6 grid gap-x-12 gap-y-12 md:grid-cols-2 ${results.loading ? 'opacity-60' : ''}`}>
+              {events.map((event) => (
+                <EventCard key={event.id} event={event} onBook={setBooking} />
+              ))}
+            </div>
+          </>
+        )}
+      </Container>
+
+      {booking && <BookDialog event={booking} onClose={() => setBooking(null)} onBooked={reloadAll} />}
+    </>
+  );
+}
+
+function Hero({ featured, filters, onSearch }: { featured: Event | null; filters: FilterState; onSearch: (f: FilterState) => void }) {
+  const [q, setQ] = useState(filters.q ?? '');
+  const [category, setCategory] = useState(filters.category ?? '');
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    onSearch({ q, category });
+    document.getElementById('upcoming')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   return (
-    <div className="grid gap-8">
-      <header className="flex flex-col gap-2">
-        <p className="font-mono text-xs tracking-[0.25em] text-accent uppercase">Upcoming</p>
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">What's on</h1>
-      </header>
-
-      <Filters key={searchParams.toString()} value={filters} onChange={applyFilters} />
-
-      {error && <Notice>{error}</Notice>}
-
-      {loading && !events ? (
-        <div className="grid gap-5 md:grid-cols-2">
-          {Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : events && events.length === 0 ? (
-        <EmptyState title={filtered ? 'No events match those filters' : 'Nothing on yet'}>
-          {filtered ? 'Try widening the dates or price range.' : 'Check back soon.'}
-        </EmptyState>
-      ) : (
-        <>
-          {events && (
-            <p className="-mb-4 text-sm text-muted" aria-live="polite">
-              {events.length} event{events.length === 1 ? '' : 's'}
-            </p>
-          )}
-          <div className={`grid gap-5 md:grid-cols-2 ${loading ? 'opacity-60' : ''}`}>
-            {events?.map((event) => <EventCard key={event.id} event={event} onBook={setBooking} />)}
-          </div>
-        </>
+    <section className="on-dark relative isolate overflow-hidden bg-night text-white">
+      {featured?.imageUrl && (
+        <img src={featured.imageUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-55" />
       )}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/60 to-night/20" />
+      <Container className="flex min-h-[32rem] flex-col justify-end gap-8 py-12 md:min-h-[38rem] md:flex-row md:items-end md:justify-between md:py-16">
+        <div className="max-w-3xl">
+          <h1 className="headline text-6xl text-balance sm:text-7xl md:text-8xl">What's happening live?</h1>
+          <form
+            onSubmit={submit}
+            role="search"
+            className="mt-8 grid gap-3 rounded-lg border border-white/10 bg-night/50 p-3 backdrop-blur-md sm:grid-cols-[1fr_11rem_auto]"
+          >
+            <label htmlFor="q" className="sr-only">
+              Search by event name
+            </label>
+            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by event name" className="field-dark" />
+            <label htmlFor="hero-category" className="sr-only">
+              Category
+            </label>
+            <select id="hero-category" value={category} onChange={(e) => setCategory(e.target.value)} className="field-dark [&>option]:text-ink">
+              <option value="">All categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {categoryLabel(c)}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="btn-light py-2.5">
+              Search
+            </button>
+          </form>
+        </div>
+        {featured && <NextUp event={featured} />}
+      </Container>
+    </section>
+  );
+}
 
-      {booking && <BookDialog event={booking} onClose={() => setBooking(null)} onBooked={reload} />}
-    </div>
+/** The soonest event you can still book, with a live countdown: the page's one moving part. */
+function NextUp({ event }: { event: Event }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <Link
+      to={`/events/${event.id}`}
+      className="group block w-full shrink-0 overflow-hidden rounded-lg border border-white/10 bg-night-2/80 backdrop-blur-md md:w-72"
+    >
+      <EventImage src={event.imageUrl} category={event.category} className="h-36 w-full" />
+      <div className="grid gap-1 p-4">
+        <span className="text-xs text-night-muted">Next up</span>
+        <span className="headline text-2xl">{event.name}</span>
+        <span className="text-sm text-night-muted">
+          Starts in <span className="font-semibold text-white tabular-nums">{countdown(event.startsAt, now)}</span>
+        </span>
+        <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold group-hover:underline">
+          See details <ArrowIcon />
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+/** Venue, exact dates and price range, tucked behind a toggle. */
+function MoreFilters({ filters, onApply }: { filters: FilterState; onApply: (f: FilterState) => void }) {
+  const fields = ['venue', 'from', 'to', 'minPrice', 'maxPrice'] as const;
+  const [open, setOpen] = useState(() => fields.some((k) => filters[k]));
+  const [draft, setDraft] = useState<FilterState>(() => Object.fromEntries(fields.map((k) => [k, filters[k] ?? ''])));
+  const set = (key: (typeof fields)[number]) => (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value });
+
+  return (
+    <>
+      <button type="button" className="text-sm font-semibold text-muted hover:text-ink" aria-expanded={open} aria-controls="more-filters" onClick={() => setOpen(!open)}>
+        {open ? 'Fewer filters' : 'More filters'}
+      </button>
+      {open && (
+        <form
+          id="more-filters"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onApply({ ...draft, when: draft.from || draft.to ? '' : filters.when });
+          }}
+          className="grid w-full gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto] lg:items-end"
+        >
+          <div>
+            <label htmlFor="venue" className="label">Venue</label>
+            <input id="venue" value={draft.venue} onChange={set('venue')} className="field" />
+          </div>
+          <div>
+            <label htmlFor="from" className="label">From</label>
+            <input id="from" type="date" value={draft.from} onChange={set('from')} className="field" />
+          </div>
+          <div>
+            <label htmlFor="to" className="label">To</label>
+            <input id="to" type="date" value={draft.to} min={draft.from || undefined} onChange={set('to')} className="field" />
+          </div>
+          <div>
+            <label htmlFor="minPrice" className="label">Min price</label>
+            <input id="minPrice" type="number" min="0" step="0.01" value={draft.minPrice} onChange={set('minPrice')} className="field" />
+          </div>
+          <div>
+            <label htmlFor="maxPrice" className="label">Max price</label>
+            <input id="maxPrice" type="number" min="0" step="0.01" value={draft.maxPrice} onChange={set('maxPrice')} className="field" />
+          </div>
+          <button type="submit" className="btn-primary">Apply</button>
+        </form>
+      )}
+    </>
   );
 }

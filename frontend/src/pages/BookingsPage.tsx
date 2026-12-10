@@ -2,23 +2,37 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
-import { dateParts, formatDate, formatPrice } from '../lib/format';
+import { formatDate, formatPrice } from '../lib/format';
+import { bookingRef, downloadIcs } from '../lib/ics';
 import { canCancel, hasStarted } from '../lib/rules';
 import type { Booking } from '../lib/types';
-import { CategoryTag } from '../components/CategoryTag';
+import { Container } from '../components/Layout';
 import { Modal } from '../components/Modal';
+import { DateBlock, EventImage, categoryLabel } from '../components/ui';
 import { CardSkeleton, EmptyState, Notice } from '../components/Notice';
 
-function StatusBadge({ booking }: { booking: Booking }) {
-  if (booking.status === 'cancelled')
-    return <span className="rounded-full bg-line px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-muted uppercase">Cancelled</span>;
-  if (hasStarted(booking.event.startsAt))
-    return <span className="rounded-full bg-ink/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider uppercase">Past</span>;
-  return <span className="rounded-full bg-[#e2f0e6] px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-ok uppercase">Confirmed</span>;
+type Tab = 'upcoming' | 'past' | 'cancelled';
+
+function tabOf(b: Booking): Tab {
+  if (b.status === 'cancelled') return 'cancelled';
+  return hasStarted(b.event.startsAt) ? 'past' : 'upcoming';
 }
+
+const STATUS: Record<Tab, { label: string; style: string }> = {
+  upcoming: { label: 'Confirmed', style: 'border-ok/40 text-ok' },
+  past: { label: 'Past', style: 'text-muted' },
+  cancelled: { label: 'Cancelled', style: 'text-muted' },
+};
+
+const EMPTY: Record<Tab, string> = {
+  upcoming: 'Nothing coming up',
+  past: 'No past events yet',
+  cancelled: 'No cancelled bookings',
+};
 
 export function BookingsPage() {
   const { data: bookings, error, loading, setData } = useLoad(api.myBookings, []);
+  const [tab, setTab] = useState<Tab>('upcoming');
   const [toCancel, setToCancel] = useState<Booking | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,65 +52,97 @@ export function BookingsPage() {
     }
   }
 
+  const counts = { upcoming: 0, past: 0, cancelled: 0 };
+  bookings?.forEach((b) => counts[tabOf(b)]++);
+  const shown = bookings?.filter((b) => tabOf(b) === tab) ?? [];
+
   return (
-    <div className="grid gap-8">
-      <header>
-        <p className="font-mono text-xs tracking-[0.25em] text-accent uppercase">Your tickets</p>
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">My bookings</h1>
-      </header>
+    <Container className="grid gap-8 py-12 md:py-16">
+      <h1 className="headline text-6xl md:text-7xl">My bookings</h1>
 
       {error && <Notice>{error}</Notice>}
       {loading && !bookings && <CardSkeleton />}
+
       {bookings?.length === 0 && (
         <EmptyState title="No bookings yet">
-          <Link to="/" className="font-semibold text-ink underline underline-offset-4">Find something to go to</Link>
+          <Link to="/" className="font-semibold text-ink underline underline-offset-4">
+            Find something to go to
+          </Link>
         </EmptyState>
       )}
 
-      <ul className="grid gap-4">
-        {bookings?.map((b) => {
-          const { day, month } = dateParts(b.event.startsAt);
-          const dim = b.status === 'cancelled';
-          return (
-            <li key={b.id} className={`flex overflow-hidden rounded-2xl border border-line bg-card ${dim ? 'opacity-60' : ''}`}>
-              <div className="flex w-20 shrink-0 flex-col items-center justify-center bg-paper/60 py-4 leading-none sm:w-24">
-                <span className={`text-3xl font-extrabold ${dim ? 'line-through' : ''}`}>{day}</span>
-                <span className="mt-1 font-mono text-xs tracking-[0.2em] text-accent">{month}</span>
-              </div>
-              <div className="perforation w-3 shrink-0" aria-hidden />
-              <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <CategoryTag category={b.event.category} />
-                    <StatusBadge booking={b} />
-                  </div>
-                  <h2 className="truncate text-lg font-bold">{b.event.name}</h2>
-                  <p className="text-sm text-muted">
-                    {b.event.venue} · {formatDate(b.event.startsAt)}
-                  </p>
-                  <p className="mt-1 text-xs text-muted">
-                    Booked {formatDate(b.bookedAt)}
-                    {b.cancelledAt && ` · Cancelled ${formatDate(b.cancelledAt)}`}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-                  <div className="text-right">
-                    <div className="font-mono text-lg font-semibold">{formatPrice(b.totalPrice)}</div>
-                    <div className="text-xs text-muted">
-                      {b.tickets} ticket{b.tickets > 1 ? 's' : ''}
+      {!!bookings?.length && (
+        <>
+          <div role="tablist" aria-label="Bookings" className="flex gap-6 border-b border-line">
+            {(['upcoming', 'past', 'cancelled'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={`-mb-px border-b-2 pb-2 text-sm font-semibold capitalize transition-colors ${
+                  tab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
+                }`}
+              >
+                {t} <span className="font-normal text-muted">({counts[t]})</span>
+              </button>
+            ))}
+          </div>
+
+          {shown.length === 0 ? (
+            <EmptyState title={EMPTY[tab]} />
+          ) : (
+            <ul className="divide-y divide-line" role="tabpanel">
+              {shown.map((b) => {
+                const status = STATUS[tabOf(b)];
+                return (
+                  <li key={b.id} className={`grid gap-4 py-6 sm:grid-cols-[auto_7rem_1fr_auto] sm:items-center ${tabOf(b) === 'cancelled' ? 'opacity-60' : ''}`}>
+                    <DateBlock iso={b.event.startsAt} />
+                    <EventImage src={b.event.imageUrl} category={b.event.category} className="hidden h-24 w-28 rounded-md sm:block" />
+                    <div className="min-w-0">
+                      <div className="mb-1.5 flex flex-wrap gap-1.5">
+                        <span className="pill">{categoryLabel(b.event.category)}</span>
+                        <span className={`pill ${status.style}`}>{status.label}</span>
+                      </div>
+                      <h2 className="headline truncate text-2xl md:text-3xl">
+                        <Link to={`/events/${b.event.id}`} className="hover:underline hover:underline-offset-4">
+                          {b.event.name}
+                        </Link>
+                      </h2>
+                      <p className="text-sm text-muted">
+                        {b.event.venue}, {formatDate(b.event.startsAt)}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {bookingRef(b.id)}, booked {formatDate(b.bookedAt)}
+                        {b.cancelledAt && `, cancelled ${formatDate(b.cancelledAt)}`}
+                      </p>
                     </div>
-                  </div>
-                  {canCancel(b) && (
-                    <button type="button" className="btn-danger py-1.5" onClick={() => (setCancelError(null), setToCancel(b))}>
-                      Cancel
-                    </button>
-                  )}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                    <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+                      <div className="sm:text-right">
+                        <div className="font-display text-2xl tabular-nums">{formatPrice(b.totalPrice)}</div>
+                        <div className="text-xs text-muted">
+                          {b.tickets} ticket{b.tickets > 1 ? 's' : ''}
+                        </div>
+                      </div>
+                      {canCancel(b) && (
+                        <div className="flex gap-2">
+                          <button type="button" className="btn-outline py-1.5" onClick={() => downloadIcs(b)} aria-label={`Add ${b.event.name} to calendar`}>
+                            Calendar
+                          </button>
+                          <button type="button" className="btn-danger py-1.5" onClick={() => (setCancelError(null), setToCancel(b))}>
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
 
       {toCancel && (
         <Modal title="Cancel this booking?" onClose={() => setToCancel(null)}>
@@ -104,15 +150,21 @@ export function BookingsPage() {
             {toCancel.tickets} ticket{toCancel.tickets > 1 ? 's' : ''} for <strong className="text-ink">{toCancel.event.name}</strong> will be
             released. This can't be undone.
           </p>
-          {cancelError && <div className="mt-4"><Notice>{cancelError}</Notice></div>}
+          {cancelError && (
+            <div className="mt-4">
+              <Notice>{cancelError}</Notice>
+            </div>
+          )}
           <div className="mt-6 flex justify-end gap-2">
-            <button type="button" className="btn-ghost" onClick={() => setToCancel(null)}>Keep booking</button>
-            <button type="button" className="btn-accent" disabled={busy} onClick={confirmCancel}>
+            <button type="button" className="btn-outline" onClick={() => setToCancel(null)}>
+              Keep booking
+            </button>
+            <button type="button" className="btn bg-danger text-white hover:bg-danger/85" disabled={busy} onClick={confirmCancel}>
               {busy ? 'Cancelling…' : 'Cancel booking'}
             </button>
           </div>
         </Modal>
       )}
-    </div>
+    </Container>
   );
 }

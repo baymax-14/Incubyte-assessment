@@ -1,63 +1,60 @@
+import { Link } from 'react-router';
 import type { Event } from '../lib/types';
-import { dateParts, formatPrice } from '../lib/format';
+import { formatPrice, formatTime } from '../lib/format';
 import { bookingBlocker } from '../lib/rules';
-import { CategoryTag } from './CategoryTag';
+import { DateBlock, EventImage, categoryLabel } from './ui';
 
 interface Props {
   event: Event;
   onBook: (event: Event) => void;
 }
 
-/** An event drawn as a paper ticket: details on the left, a tear-off stub with date and Book on the right. */
+/** Poster-style listing: photo on the left, title, venue and the booking row on the right. */
 export function EventCard({ event, onBook }: Props) {
   const blocker = bookingBlocker(event);
-  const { day, month, time, weekday } = dateParts(event.startsAt);
   const lowStock = !blocker && event.seatsAvailable <= 10;
+  const href = `/events/${event.id}`;
 
   return (
-    <article className="group flex overflow-hidden rounded-2xl border border-line bg-card shadow-[0_1px_0_var(--color-line)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-12px_rgb(29_26_22/0.35)]">
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <CategoryTag category={event.category} />
-          <span className="font-mono text-[11px] tracking-wider text-muted">{event.code}</span>
-        </div>
-        <h3 className="text-xl leading-tight font-bold text-balance">{event.name}</h3>
-        <dl className="mt-auto grid gap-1 text-sm text-muted">
-          <div className="flex gap-2">
-            <dt className="sr-only">Venue</dt>
-            <dd className="truncate">{event.venue}</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="sr-only">Time</dt>
-            <dd>
-              {weekday} · {time}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="perforation w-3 shrink-0" aria-hidden />
-
-      <div className="flex w-32 shrink-0 flex-col items-center justify-between gap-2 bg-paper/60 p-4 text-center sm:w-36">
-        <div className="leading-none">
-          <div className="text-4xl font-extrabold tabular-nums">{day}</div>
-          <div className="mt-1 font-mono text-xs tracking-[0.2em] text-accent">{month}</div>
-        </div>
-        <div>
-          <div className="font-mono text-sm font-semibold">{formatPrice(event.ticketPrice)}</div>
-          <div className={`text-xs ${lowStock ? 'font-semibold text-accent' : 'text-muted'}`}>
+    <article className="grid grid-cols-[8.5rem_1fr] gap-4 sm:grid-cols-[13rem_1fr] sm:gap-5">
+      <Link to={href} tabIndex={-1} aria-hidden className="group block overflow-hidden rounded-md">
+        <EventImage
+          src={event.imageUrl}
+          category={event.category}
+          className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      </Link>
+      <div className="flex min-w-0 flex-col">
+        <h3 className="headline text-2xl text-balance sm:text-4xl">
+          <Link to={href} className="hover:underline hover:decoration-2 hover:underline-offset-4">
+            {event.name}
+          </Link>
+        </h3>
+        <p className="mt-1 text-sm text-muted">{event.venue}</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="pill">{categoryLabel(event.category)}</span>
+          <span className={`pill ${lowStock ? 'border-warn text-warn' : event.seatsAvailable === 0 ? 'text-muted' : ''}`}>
             {event.seatsAvailable === 0 ? 'No seats left' : `${event.seatsAvailable} seats left`}
-          </div>
+          </span>
         </div>
-        <button
-          type="button"
-          className="btn-primary w-full px-2"
-          disabled={!!blocker}
-          onClick={() => onBook(event)}
-          aria-label={blocker ? `${blocker}: ${event.name}` : `Book ${event.name}`}
-        >
-          {blocker ?? 'Book'}
-        </button>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-4">
+          <div className="flex items-end gap-3">
+            <DateBlock iso={event.startsAt} />
+            <div className="text-sm">
+              <div className="text-muted">{formatTime(event.startsAt)}</div>
+              <div className="font-semibold tabular-nums">{formatPrice(event.ticketPrice)}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={!!blocker}
+            onClick={() => onBook(event)}
+            aria-label={blocker ? `${blocker}: ${event.name}` : `Book ${event.name}`}
+          >
+            {blocker ?? 'Book tickets'}
+          </button>
+        </div>
       </div>
     </article>
   );

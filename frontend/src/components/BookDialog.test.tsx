@@ -16,6 +16,7 @@ const event: Event = {
   startsAt: '2099-02-01T20:00:00.000Z',
   ticketPrice: 25.5,
   seatsAvailable: 3,
+  imageUrl: null,
 };
 
 function setup(overrides: Partial<Event> = {}) {
@@ -67,7 +68,10 @@ describe('BookDialog', () => {
   });
 
   it('books the chosen number of tickets and shows the confirmation', async () => {
-    const booking = { id: 1, tickets: 2, totalPrice: 51 } as Booking;
+    const booking: Booking = {
+      id: 1, tickets: 2, totalPrice: 51, bookedAt: '2026-12-10T10:00:00.000Z', status: 'confirmed', cancelledAt: null,
+      event: { ...event, imageUrl: null },
+    };
     vi.mocked(api.book).mockResolvedValue(booking);
     const { user, onBooked } = setup();
     await user.click(more());
@@ -76,6 +80,7 @@ describe('BookDialog', () => {
     expect(api.book).toHaveBeenCalledWith(7, 2);
     expect(onBooked).toHaveBeenCalledWith(booking);
     expect(await screen.findByText(/2 tickets booked for Jazz Night/i)).toBeInTheDocument();
+    expect(screen.getByText('BK-000001')).toBeInTheDocument();
   });
 
   it("shows the server's error and lets the user try again", async () => {

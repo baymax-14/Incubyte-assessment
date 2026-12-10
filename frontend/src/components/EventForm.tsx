@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { EventImage } from './ui';
 import type { EventInput } from '../lib/api';
 import { CATEGORIES, type Event } from '../lib/types';
 import { toLocalInput } from '../lib/format';
@@ -14,6 +15,8 @@ interface Props {
 export function EventForm({ event, onSubmit, onCancel }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? '');
+  const [category, setCategory] = useState(event?.category ?? 'concert');
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,6 +32,7 @@ export function EventForm({ event, onSubmit, onCancel }: Props) {
         startsAt: new Date(String(f.get('startsAt'))).toISOString(),
         ticketPrice: Number(f.get('ticketPrice')),
         seatsAvailable: event ? event.seatsAvailable : Number(f.get('seatsAvailable')),
+        imageUrl: imageUrl.trim() || null,
       });
     } catch (err) {
       setError((err as Error).message);
@@ -44,11 +48,11 @@ export function EventForm({ event, onSubmit, onCancel }: Props) {
       </div>
       <div>
         <label htmlFor="ev-code" className="label">Event code</label>
-        <input id="ev-code" name="code" required maxLength={30} defaultValue={event?.code} className="field font-mono uppercase" placeholder="CONC-001" />
+        <input id="ev-code" name="code" required maxLength={30} defaultValue={event?.code} className="field uppercase tracking-wide" placeholder="CONC-001" />
       </div>
       <div>
         <label htmlFor="ev-category" className="label">Category</label>
-        <select id="ev-category" name="category" required defaultValue={event?.category ?? 'concert'} className="field capitalize">
+        <select id="ev-category" name="category" required value={category} onChange={(e) => setCategory(e.target.value as typeof category)} className="field capitalize">
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
@@ -70,10 +74,18 @@ export function EventForm({ event, onSubmit, onCancel }: Props) {
           <input id="ev-seats" name="seatsAvailable" type="number" min="0" step="1" required className="field" />
         </div>
       )}
+      <div className="grid gap-3 sm:col-span-2 sm:grid-cols-[1fr_6rem] sm:items-end">
+        <div>
+          <label htmlFor="ev-image" className="label">Photo URL (optional)</label>
+          <input id="ev-image" name="imageUrl" type="url" pattern="https://.*" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…" className="field" />
+          <p className="mt-1 text-xs text-muted">An https link to a landscape photo.</p>
+        </div>
+        <EventImage key={imageUrl} src={imageUrl.startsWith('https://') ? imageUrl : null} category={category} alt="Photo preview" className="h-16 w-24 rounded-md" />
+      </div>
       {error && <div className="sm:col-span-2"><Notice>{error}</Notice></div>}
       <div className="flex justify-end gap-2 sm:col-span-2">
-        <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="btn-accent" disabled={busy}>
+        <button type="button" className="btn-outline" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="btn-primary" disabled={busy}>
           {busy ? 'Saving…' : event ? 'Save changes' : 'Create event'}
         </button>
       </div>
