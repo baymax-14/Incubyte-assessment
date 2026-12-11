@@ -75,3 +75,40 @@ describe('POST /api/auth/login', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('POST /api/auth/login: too many failed attempts', () => {
+  let ctx: TestCtx;
+  const login = (password: string, email = 'asha@example.com') => ctx.api.post('/api/auth/login').send({ email, password });
+  const failTimes = async (n: number) => {
+    for (let i = 0; i < n; i++) expect((await login('wrongpass1')).status).toBe(401);
+  };
+  beforeEach(async () => {
+    ctx = setup();
+    await ctx.api.post('/api/auth/register').send({ name: 'Asha', email: 'asha@example.com', password: 'password123' });
+  });
+
+  it('blocks the email after 5 failures, even with the right password', async () => {
+    await failTimes(5);
+    const res = await login('password123');
+    expect(res.status).toBe(429);
+    expect(res.body.error.code).toBe('TOO_MANY_ATTEMPTS');
+  });
+
+  it('lets the user try again 15 minutes later', async () => {
+    await failTimes(5);
+    ctx.clock.now = new Date(ctx.clock.now.getTime() + 15 * 60_000);
+    expect((await login('password123')).status).toBe(200);
+  });
+
+  it('starts counting again after a successful login', async () => {
+    await failTimes(4);
+    expect((await login('password123')).status).toBe(200);
+    await failTimes(4);
+    expect((await login('password123')).status).toBe(200);
+  });
+
+  it('does not block other emails', async () => {
+    await failTimes(5);
+    expect((await login('password123', 'nobody@example.com')).status).toBe(401);
+  });
+});
