@@ -14,7 +14,7 @@ Built test-first for the Incubyte TDD kata. The requirements are in [PRD.md](PRD
 - **Booking:** choose a number of tickets. The total uses the price at the time of booking. Seats can never go negative, even with requests at the same moment. The Book button is disabled when an event is sold out or has started. After booking you get a ticket with a booking reference and an "Add to calendar" (.ics) download.
 - **My bookings:** bookings sorted into Upcoming, Past and Cancelled tabs. Cancel confirmed bookings before the event starts, which returns the seats.
 - **Admin:** create, edit and delete events, and add seats. Events can have an optional photo URL. A stats row shows upcoming events, tickets sold, active bookings and revenue, with tickets sold per event. Event codes are unique. An event with confirmed bookings can't be deleted.
-- **Motion:** the booking ticket prints out and its reference is stamped on, event photos morph from the card into the event page (View Transitions), seat counts tick down after a booking, and tabs and dialogs ease into place. With "reduce motion" turned on, movement is replaced by simple fades.
+- **Motion:** the booking ticket prints out and its reference is stamped on, event photos morph from the card into the event page (View Transitions), seat counts tick down after a booking, and tabs and dialogs ease into place. Buttons give a small press, the home page's photo drifts as you scroll past it, and the footer's big "Stub" rises into place as you reach the bottom (GSAP ScrollTrigger). With "reduce motion" turned on, movement is replaced by simple fades.
 
 ### Business rules (all enforced on the server and tested)
 
@@ -34,7 +34,7 @@ Every error uses the same shape: `{ "error": { "code": "...", "message": "..." }
 |---|---|
 | Backend | Node.js 22, TypeScript, Express 5, zod, jsonwebtoken, bcryptjs |
 | Database | SQLite through better-sqlite3 (a file on disk, created on first run) |
-| Frontend | React 19, Vite, Tailwind CSS 4, React Router |
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router, GSAP ScrollTrigger (scroll-linked motion) |
 | Tests | Vitest and Supertest (API), Vitest and Testing Library (UI), Playwright (end-to-end) |
 
 ## Running locally
@@ -175,7 +175,7 @@ Design choices:
 - **Frontend:** Claude built the React pages and the visual design. It then tested the app in a browser: registering, booking, cancelling, logging in as admin, the duplicate-code error and the mobile layout. Two real bugs came out of that. A React StrictMode effect logged users out on reload, and the modal closed itself straight away. Both were fixed, and the logout bug got a regression test.
 - **Review:** Claude reviewed the whole repo, found three edge cases (editing an event that has started, no upper limit on prices and seats, a 500 error for oversized request bodies) and fixed them test-first. It also added frontend tests for the booking dialog, My Bookings and the route guards. After the redesign, a second review of the frontend found eight more issues, the worst a filter that re-sent the search request in an endless loop; each was fixed with a test.
 - **Redesign:** from my Stitch mockups and reference images, Claude rebuilt the UI in a concert-poster style (Anton headlines, dark photo hero, date blocks), and added the event page, booking ticket with calendar export, booking tabs, admin stats and event photos. The new backend parts (photo URL, sorting, stats) were written test-first like the rest. I chose to skip a seat map, since the brief defines booking by ticket count at one price.
-- **Motion:** Claude added the ticket print and stamp, the photo morph into the event page, counting seat numbers and sliding tab underlines, with a reduced-motion fallback, and checked the timings in the browser.
+- **Motion:** Claude added the ticket print and stamp, the photo morph into the event page, counting seat numbers and sliding tab underlines, with a reduced-motion fallback, and checked the timings in the browser. Later it swept the home page for places where motion would help (rejecting most of them), then added press feedback, the hero photo fade and drift, and the footer wordmark rise with GSAP ScrollTrigger.
 - **Later reviews:** a frontend review found pages opening at the old scroll position, the event list loading twice and stale results after a failed search. A backend review found a login timing leak, no check on the example JWT secret, and a 500 error for tokens of deleted users. I spotted the admin page jumping on load; the follow-up review traced it, found the same jump on the home page on phones, and fixed both. Every fix came with a test written first.
 - **End-to-end test:** a Playwright test runs the whole booking journey in a real browser. To check it really guards the app, Claude broke the seat return on cancel on purpose and confirmed the test failed.
 - **Docs:** this README, the test report and the screenshots.

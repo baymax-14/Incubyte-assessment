@@ -1,6 +1,7 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth';
+import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from '../lib/gsap';
 
 const link = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${isActive ? 'bg-white/12 text-white' : 'text-night-muted hover:text-white'}`;
@@ -13,6 +14,35 @@ export function Layout() {
   useLayoutEffect(() => {
     window.scrollTo(0, 0); // braces: an effect must return nothing or a cleanup function
   }, [pathname]);
+
+  // The footer wordmark rises into place as the page's end scrolls into view, finishing at the last
+  // scroll position. On a page too short to scroll, the start sits just before the end, so it is in place.
+  const footer = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    gsap.matchMedia().add(MOTION_OK, () => {
+      gsap.from('[data-wordmark]', {
+        yPercent: 45,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: footer.current,
+          start: () => {
+            const footerEntersView = footer.current!.getBoundingClientRect().top + window.scrollY - window.innerHeight;
+            return Math.min(Math.max(0, footerEntersView), ScrollTrigger.maxScroll(window) - 1);
+          },
+          end: 'max',
+          scrub: true,
+        },
+      });
+    });
+    // Pages fill in after their data loads, which moves the footer; re-measure when the page height changes.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    observer.observe(document.body);
+    return () => (observer.disconnect(), cancelAnimationFrame(frame));
+  }, { scope: footer });
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="on-dark bg-night text-white">
@@ -48,7 +78,7 @@ export function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="on-dark overflow-hidden bg-night text-night-muted">
+      <footer ref={footer} className="on-dark overflow-hidden bg-night text-night-muted">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-12 pb-6 text-sm sm:flex-row sm:items-center sm:justify-between md:px-12">
           <p className="flex items-center gap-2">
             <Logo className="h-5 w-7 text-white" />
@@ -62,6 +92,7 @@ export function Layout() {
         {/* The name set poster-large, cropped by the page edge and fading into the night. */}
         <p
           aria-hidden
+          data-wordmark
           className="headline pointer-events-none -mb-[0.14em] text-center text-[clamp(7rem,34vw,26rem)] leading-[0.8] text-night-line select-none [mask-image:linear-gradient(to_bottom,black_30%,transparent)]"
         >
           Stub

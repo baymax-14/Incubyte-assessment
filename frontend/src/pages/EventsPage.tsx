@@ -6,6 +6,7 @@ import { countdown } from '../lib/format';
 import { bookingBlocker } from '../lib/rules';
 import { toSearchParams, type FilterState } from '../lib/filters';
 import { CATEGORIES, type Event } from '../lib/types';
+import { MOTION_OK, gsap, useGSAP } from '../lib/gsap';
 import { EventCard } from '../components/EventCard';
 import { BookDialog } from '../components/BookDialog';
 import { Container } from '../components/Layout';
@@ -216,11 +217,25 @@ function Hero({ featured, loading, filters, onSearch, onFeaturedStarted }: HeroP
   );
 }
 
-/** The hero's background photo, developing in once it has downloaded instead of popping in. */
+/**
+ * The hero's background photo: develops in once it has downloaded instead of popping in, then drifts
+ * down slower than the page as you scroll past, so the hero reads as a deep poster rather than a flat band.
+ */
 function HeroPhoto({ src }: { src: string }) {
   const [loaded, setLoaded] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  useGSAP(() => {
+    gsap.matchMedia().add(MOTION_OK, () => {
+      gsap.to(img.current, {
+        yPercent: 18,
+        ease: 'none',
+        scrollTrigger: { trigger: img.current!.parentElement, start: 'top top', end: 'bottom top', scrub: true },
+      });
+    });
+  });
   return (
     <img
+      ref={img}
       src={src}
       alt=""
       onLoad={() => setLoaded(true)}
