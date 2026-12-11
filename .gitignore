@@ -9,3 +9,4 @@ data/
 *.pdf
 test-results/
 playwright-report/
+*.tsbuildinfo
