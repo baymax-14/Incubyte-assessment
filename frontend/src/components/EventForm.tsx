@@ -21,6 +21,12 @@ export function EventForm({ event, onSubmit, onCancel }: Props) {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const startsAt = new Date(String(f.get('startsAt'))).toISOString();
+    // An unchanged date may be in the past (editing an event that has started); a new one may not.
+    if (startsAt !== event?.startsAt && new Date(startsAt) <= new Date()) {
+      setError('Pick a date and time in the future.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -29,7 +35,7 @@ export function EventForm({ event, onSubmit, onCancel }: Props) {
         name: String(f.get('name')),
         venue: String(f.get('venue')),
         category: f.get('category') as EventInput['category'],
-        startsAt: new Date(String(f.get('startsAt'))).toISOString(),
+        startsAt,
         ticketPrice: Number(f.get('ticketPrice')),
         seatsAvailable: event ? event.seatsAvailable : Number(f.get('seatsAvailable')),
         imageUrl: imageUrl.trim() || null,
