@@ -48,18 +48,24 @@ export function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="on-dark bg-night text-night-muted">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-10 text-sm sm:flex-row sm:items-center sm:justify-between md:px-12">
-          <div className="flex items-center gap-2 text-white">
-            <Logo />
-            <span className="headline text-xl">Stub</span>
-          </div>
+      <footer className="on-dark overflow-hidden bg-night text-night-muted">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-12 pb-6 text-sm sm:flex-row sm:items-center sm:justify-between md:px-12">
+          <p className="flex items-center gap-2">
+            <Logo className="h-5 w-7 text-white" />
+            Tickets for concerts, conferences, sport and theatre.
+          </p>
           <nav className="flex gap-5" aria-label="Footer">
             <NavLink to="/" className="hover:text-white">Events</NavLink>
             <NavLink to="/bookings" className="hover:text-white">My bookings</NavLink>
           </nav>
-          <p>Tickets for concerts, conferences, sport and theatre.</p>
         </div>
+        {/* The name set poster-large, cropped by the page edge and fading into the night. */}
+        <p
+          aria-hidden
+          className="headline pointer-events-none -mb-[0.14em] text-center text-[clamp(7rem,34vw,26rem)] leading-[0.8] text-night-line select-none [mask-image:linear-gradient(to_bottom,black_30%,transparent)]"
+        >
+          Stub
+        </p>
       </footer>
     </div>
   );
