@@ -180,9 +180,7 @@ function Hero({ featured, loading, filters, onSearch, onFeaturedStarted }: HeroP
 
   return (
     <section className="on-dark relative isolate overflow-hidden bg-night text-white">
-      {featured?.imageUrl && (
-        <img src={featured.imageUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-55" />
-      )}
+      {featured?.imageUrl && <HeroPhoto key={featured.imageUrl} src={featured.imageUrl} />}
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/60 to-night/20" />
       <Container className="flex min-h-[32rem] flex-col justify-end gap-8 py-12 md:min-h-[38rem] md:flex-row md:items-end md:justify-between md:py-16">
         <div className="max-w-3xl">
@@ -218,6 +216,19 @@ function Hero({ featured, loading, filters, onSearch, onFeaturedStarted }: HeroP
   );
 }
 
+/** The hero's background photo, developing in once it has downloaded instead of popping in. */
+function HeroPhoto({ src }: { src: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <img
+      src={src}
+      alt=""
+      onLoad={() => setLoaded(true)}
+      className={`absolute inset-0 -z-10 h-full w-full object-cover transition-opacity duration-600 ease-(--ease-out-expo) motion-reduce:duration-200 ${loaded ? 'opacity-55' : 'opacity-0'}`}
+    />
+  );
+}
+
 /** The soonest event you can still book, with a live countdown: the page's one moving part. */
 function NextUp({ event, onStarted }: { event: Event; onStarted: () => void }) {
   const [now, setNow] = useState(() => new Date());
@@ -234,7 +245,7 @@ function NextUp({ event, onStarted }: { event: Event; onStarted: () => void }) {
   return (
     <Link
       to={`/events/${event.id}`}
-      className="group block w-full shrink-0 overflow-hidden rounded-lg border border-white/10 bg-night-2/80 backdrop-blur-md md:w-72"
+      className="group block w-full shrink-0 animate-fade-in overflow-hidden rounded-lg border border-white/10 bg-night-2/80 backdrop-blur-md md:w-72"
     >
       <EventImage src={event.imageUrl} category={event.category} className="h-36 w-full" />
       <div className="grid gap-1 p-4">
