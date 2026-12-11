@@ -9,4 +9,6 @@ const app = createApp({
   corsOrigin: config.corsOrigin,
 });
 
+if (config.trustProxy) app.set('trust proxy', 1);
+
 app.listen(config.port, () => console.log(`API listening on http://localhost:${config.port}`));
