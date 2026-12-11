@@ -296,7 +296,7 @@ function MoreFilters({ filters, onApply }: { filters: FilterState; onApply: (f: 
             e.preventDefault();
             onApply({ ...draft, when: draft.from || draft.to ? '' : filters.when });
           }}
-          className="grid w-full gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto] lg:items-end"
+          className="grid w-full gap-3 rounded-lg border border-line bg-surface p-4 transition-[opacity,translate] duration-200 ease-(--ease-out-expo) starting:-translate-y-1 starting:opacity-0 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto] lg:items-end"
         >
           <div>
             <label htmlFor="venue" className="label">Venue</label>
