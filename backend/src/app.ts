@@ -23,7 +23,7 @@ export function createApp({ db, jwtSecret, now, corsOrigin }: AppDeps) {
   app.use(cors(corsOrigin ? { origin: corsOrigin } : undefined));
   app.use(express.json());
 
-  app.use('/api/auth', authRoutes(new AuthService(db, jwtSecret)));
+  app.use('/api/auth', authRoutes(new AuthService(db, jwtSecret, now)));
 
   // Everything below requires a valid token.
   app.use('/api', requireAuth(jwtSecret, db));

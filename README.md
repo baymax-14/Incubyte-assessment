@@ -8,7 +8,7 @@ Built test-first for the Incubyte TDD kata. The requirements are in [PRD.md](PRD
 
 ## Features
 
-- **Auth:** register and log in with JWT. Passwords are hashed with bcrypt. Everyone registers as a regular user; the admin account is created by the seed script. Login takes the same time whether or not the email exists, every request checks the user still exists (and uses their current role), and the server refuses to start with a weak `JWT_SECRET`.
+- **Auth:** register and log in with JWT. Passwords are hashed with bcrypt. Everyone registers as a regular user; the admin account is created by the seed script. Login takes the same time whether or not the email exists, 5 failed logins for an email from one address block it for 15 minutes, every request checks the user still exists (and uses their current role), and the server refuses to start with a weak `JWT_SECRET`.
 - **Events:** list upcoming events, and search by name, venue, category, date range and price range. Quick tabs for this weekend and this month, sorting by date or price, and a "Next up" card with a live countdown. Filters combine and stay in the URL.
 - **Event page:** each event has its own page with the photo, details, cancellation rule and a ticket picker.
 - **Booking:** choose a number of tickets. The total uses the price at the time of booking. Seats can never go negative, even with requests at the same moment. The Book button is disabled when an event is sold out or has started. After booking you get a ticket with a booking reference and an "Add to calendar" (.ics) download.
@@ -87,7 +87,7 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **113 backend tests** (99% statement coverage) and **58 frontend tests**, all passing.
+`npm run coverage` in `backend` prints the coverage table. The latest results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md): **117 backend tests** (99% statement coverage) and **58 frontend tests**, all passing.
 
 One end-to-end test drives the real app in a browser: it registers a new user, books two tickets, finds them in My bookings, cancels, and checks the seats go back on sale. It starts its own API (port 4100, fresh seeded database) and serves the production build (port 5174), so it doesn't touch your development data. The first time, install the browser:
 
