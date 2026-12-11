@@ -4,6 +4,8 @@ A full-stack app for browsing events, booking tickets and managing events. Users
 
 Built test-first for the Incubyte TDD kata. The requirements are in [PRD.md](PRD.md).
 
+**Live demo:** [incubyte-assessment-dusky.vercel.app](https://incubyte-assessment-dusky.vercel.app) (frontend on Vercel). The API is at [incubyte-assessment-8v7k.onrender.com](https://incubyte-assessment-8v7k.onrender.com/api/events) (Render). Render's free plan sleeps after 15 minutes without visits, so the first request can take about a minute, and the demo data resets whenever it restarts. See [Deploying](#deploying).
+
 ![Home page](docs/screenshots/events.jpg)
 
 ## Features
