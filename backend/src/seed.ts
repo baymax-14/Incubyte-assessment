@@ -16,7 +16,7 @@ db.prepare(
 ).run(ADMIN_NAME, ADMIN_EMAIL.trim().toLowerCase(), bcrypt.hashSync(ADMIN_PASSWORD, 10));
 console.log(`Admin ready: ${ADMIN_EMAIL}`);
 
-// Demo events: created if missing; existing ones only get a photo if they have none.
+// Demo events: created if missing, so running the seed again is safe.
 // Photos are from Unsplash (free to use under the Unsplash licence).
 const photo = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1600&q=70`;
 const inDays = (days: number, hour: number) => {
@@ -40,8 +40,8 @@ const demo = [
 const events = new EventsService(db, () => new Date());
 let added = 0;
 for (const e of demo) {
-  const existing = db.prepare('SELECT id FROM events WHERE code = ?').get(e.code);
-  if (existing) db.prepare('UPDATE events SET image_url = ? WHERE code = ? AND image_url IS NULL').run(e.imageUrl, e.code);
-  else (events.create(e), added++);
+  if (db.prepare('SELECT 1 FROM events WHERE code = ?').get(e.code)) continue;
+  events.create(e);
+  added++;
 }
 console.log(`Added ${added} demo event(s); ${demo.length - added} already existed`);

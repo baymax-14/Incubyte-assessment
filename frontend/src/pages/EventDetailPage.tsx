@@ -25,8 +25,7 @@ function EventDetail({ id }: { id: number }) {
   const event = data ?? (passed?.id === id ? passed : null);
   const [booking, setBooking] = useState<Booking | null>(null);
 
-  // 400 is a malformed id in the URL, which is just as missing
-  if (error && (errorStatus === 404 || errorStatus === 400)) {
+  if (error && errorStatus === 404) {
     return (
       <Container className="py-16">
         <EmptyState title="Event not found">

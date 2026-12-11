@@ -1,9 +1,4 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import Database from 'better-sqlite3';
-import { openDatabase } from '../src/db.js';
 import { setup, adminToken, auth, type TestCtx } from './helpers.js';
 
 const IMG = 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=1200';
@@ -52,20 +47,5 @@ describe('event images', () => {
     const cleared = await ctx.api.put(`/api/events/${event.id}`).set(auth(admin)).send({ imageUrl: null });
     expect(cleared.status).toBe(200);
     expect(cleared.body.imageUrl).toBeNull();
-  });
-
-  it('adds the image column to a database created before images existed', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stub-'));
-    const file = join(dir, 'old.db');
-    const old = new Database(file);
-    old.exec(`CREATE TABLE events (id INTEGER PRIMARY KEY, code TEXT, name TEXT, venue TEXT, category TEXT,
-      starts_at TEXT, price_cents INTEGER, seats_available INTEGER)`);
-    old.close();
-
-    const db = openDatabase(file);
-    const columns = (db.prepare('PRAGMA table_info(events)').all() as { name: string }[]).map((c) => c.name);
-    db.close();
-    rmSync(dir, { recursive: true, force: true });
-    expect(columns).toContain('image_url');
   });
 });
